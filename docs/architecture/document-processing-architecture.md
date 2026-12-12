@@ -2,189 +2,125 @@
 
 ## 1. Purpose
 
-This document defines how uploaded due-diligence documents are converted into searchable, evidence-backed knowledge for RAG and AI agents.
+This document describes how due-diligence documents are converted into searchable evidence for RAG and future analysis workflows. It distinguishes implemented pipeline behavior from planned application integration.
 
-## 2. Processing Lifecycle
+## 2. Processing lifecycle
 
 ```text
-Upload
-  ↓
-Validation
-  ↓
-Secure Storage
-  ↓
-Document Metadata
-  ↓
-Queue Processing Job
-  ↓
-Text Extraction
-  ↓
-Cleaning / Normalization
-  ↓
-Document Structuring
-  ↓
-Chunking
-  ↓
-Metadata Enrichment
-  ↓
+Document Record / Stored File
+          ↓
+Background Processing Task
+          ↓
+Processing Claim / Lease
+          ↓
+Text Extraction (PDF / DOCX / TXT)
+          ↓
+Text Normalization
+          ↓
+Chunking + Source Metadata
+          ↓
 Embedding Generation
-  ↓
-pgvector Storage
-  ↓
-Processing Complete
-  ↓
-Available to RAG
+          ↓
+Chunk and Vector Persistence
+          ↓
+Processing Status
+          ↓
+Available to Startup-Scoped Retrieval
 ```
 
-## 3. Supported Formats — Initial Scope
+The service/task pipeline is implemented. A complete authenticated document-upload and status REST workflow is still pending.
+
+## 3. Supported formats
+
+The implemented initial formats are:
 
 - PDF
 - DOCX
 - TXT
 
-The design should allow additional formats to be added later through dedicated extractors.
+Additional formats should be added through dedicated extractors and corresponding tests.
 
-## 4. Document Metadata
+## 4. Document metadata
 
-Each document should retain metadata such as:
+The document model retains identifiers and metadata needed to associate a file with its startup, storage location, filename/type, and processing lifecycle. Chunk records retain their document association, chunk index/content, source metadata where available, and vector embedding.
 
-- Document ID
-- Startup ID
-- Original filename
-- Document type
-- Storage reference
-- File size
-- MIME type
-- Processing status
-- Upload timestamp
-- Processing timestamp
+## 5. Validation and authorization boundary
 
-Possible document types include pitch deck, financial report, business plan, market research, and supporting documents.
+File validation and processing safeguards belong in the document application workflow. Before a future upload or retrieval endpoint accepts a startup ID, it must authenticate the user and verify startup ownership. A startup filter inside vector retrieval does not independently establish user authorization.
 
-## 5. Validation
+## 6. Asynchronous processing
 
-Before processing, the system validates:
-
-- File type and MIME type
-- File size
-- File integrity where applicable
-- Authenticated user access
-- Startup ownership/authorization
-
-Invalid files are rejected without entering the processing pipeline.
-
-## 6. Asynchronous Processing
-
-Document extraction, chunking, and embedding generation are potentially long-running operations. They are therefore executed by background workers rather than blocking the upload request.
+Document extraction, chunking, and embedding generation run through Celery background tasks rather than requiring a long-running HTTP request.
 
 ```text
-Upload API
-   ↓
-Create Document Record
-   ↓
-Queue Task
-   ↓
-Worker
-   ↓
-Process Document
+Application / Task Dispatch
+          ↓
+      Celery Queue
+          ↓
+     Worker Task
+          ↓
+  Processing Service
+          ↓
+  Persist Result / Status
 ```
 
-## 7. Processing States
+## 7. Processing states and concurrency
 
-Initial states:
+The lifecycle includes uploaded/queued/processing/completed/failed states. Processing lease fields and claim tokens are used to protect against duplicate or stale workers. A worker must only finalize work when it still owns the active claim. Failure/retry behavior is handled through the processing service and task layer.
 
-```text
-UPLOADED → QUEUED → PROCESSING → COMPLETED
-                              ↘ FAILED
-```
+## 8. Text extraction and chunking
 
-Failed documents should retain safe error information and support controlled retry.
+The extraction layer handles the supported file formats and converts extracted content into text suitable for chunking. Chunking retains document association, deterministic chunk ordering, and source metadata where available. Chunk-size and overlap choices should be evaluated against retrieval quality rather than treated as universally optimal.
 
-## 8. Text Extraction
+## 9. Embeddings and vector storage
 
-The extractor converts supported documents into a normalized internal representation while preserving source information where possible.
+The embedding provider is abstracted behind an interface. Gemini Embedding 2 is the configured V1 provider with 768-dimensional output. The embedding service validates inputs and provider outputs, including dimensions and finite numeric values. Chunk embeddings are persisted to PostgreSQL using pgvector.
 
-Page-level information should be retained for PDFs and equivalent source-location metadata should be retained for other formats where feasible.
+## 10. Retrieval boundary
 
-## 9. Cleaning and Structuring
+The retrieval service scopes results to a startup and excludes chunks without embeddings and documents that are not completed. The application layer must additionally enforce that the authenticated user owns or is otherwise authorized for that startup.
 
-Cleaning may normalize whitespace, encoding artifacts, repeated headers/footers, and other extraction noise. Meaningful headings, sections, page numbers, tables or source references should not be discarded unnecessarily.
-
-## 10. Chunking
-
-The structured text is divided into retrieval-sized chunks. Chunk size and overlap are configurable and will be evaluated empirically for retrieval quality.
-
-Each chunk should retain:
-
-- Document ID
-- Startup ID
-- Chunk index
-- Content
-- Page/source location
-- Section metadata where available
-
-## 11. Embeddings and Vector Storage
-
-Each chunk is converted into an embedding through an embedding-provider abstraction. Initial vector storage is PostgreSQL with pgvector.
+## 11. Evidence traceability
 
 ```text
-Chunk
- ↓
-Embedding Model
- ↓
-Vector
- ↓
-PostgreSQL + pgvector
-```
-
-The embedding model should be replaceable without redesigning the document domain model.
-
-## 12. Retrieval Boundary
-
-RAG retrieval must be scoped to data the authenticated analyst is authorized to access.
-
-```text
-User
- ↓
-Authorized Startup
- ↓
-Relevant Documents
- ↓
-Relevant Chunks
-```
-
-Potential retrieval filters include startup ID, document ID, and document type.
-
-## 13. Evidence Traceability
-
-Every document-grounded finding should be traceable through:
-
-```text
-AI Finding
- ↓
-Evidence Reference
- ↓
-Document Chunk
- ↓
+RAG Claim
+   ↓
+Citation ID
+   ↓
+Retrieved Chunk
+   ↓
 Document
- ↓
-Page / Section
+   ↓
+Page / Section / Source Metadata
 ```
 
-This supports explainability, auditability, and investigation by the human analyst.
+Generated citations must be mapped from validated identifiers to metadata retrieved by the application. Model-generated source metadata must not be trusted.
 
-## 14. Reprocessing
+## 12. Reprocessing
 
-Documents should support controlled reprocessing when extraction logic, chunking strategy, or embedding models change. Processing versions should prevent old and new vector representations from being mixed unintentionally.
+Controlled reprocessing should account for changes to extraction logic, chunking strategy, or embedding model. Future implementation should version processing/embedding configurations so incompatible vector representations are not mixed.
 
-## 15. Failure Handling
+## 13. Failure handling
 
-Expected failure classes include:
+Expected failures include unsupported/corrupt files, extraction errors, embedding-provider failures, queue/worker failures, and database errors. The service/task layer records processing failure state and supports controlled retries. User-facing APIs should expose safe status information while retaining diagnostic detail in logs.
 
-- Unsupported/corrupt file
-- Text extraction failure
-- Embedding-provider failure
-- Queue/worker failure
-- Database failure
+## 14. Current implementation status
 
-The system should mark the processing attempt as failed, log diagnostic information, and expose a safe status to the user.
+Implemented:
+
+- PDF, DOCX, and TXT text extraction.
+- Document chunking and persistence.
+- Gemini embedding provider and embedding-service validation.
+- 768-dimensional pgvector storage.
+- Celery task integration.
+- Processing lease/claim-token safeguards and stale-worker protection.
+- Retry/failure handling.
+- Startup-scoped retrieval of chunks from completed documents.
+
+Not yet implemented:
+
+- Authenticated document upload endpoint.
+- User/startup ownership enforcement in an exposed document API.
+- Document list/detail/status/retry endpoints.
+- Full end-to-end upload-to-answer workflow through REST APIs.
+- Processing-version migration/re-embedding strategy.
