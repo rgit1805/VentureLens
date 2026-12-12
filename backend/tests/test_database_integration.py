@@ -51,12 +51,18 @@ def test_persists_document_chunks_in_postgresql(db_session):
     db_session.add(startup)
     db_session.flush()
 
+    claim_token = uuid4()
+
     document = Document(
         startup_id=startup.id,
         filename="financial-report.txt",
         file_type="txt",
         storage_path="integration/financial-report.txt",
+        processing_status="processing",
+        processing_claim_token=claim_token,
     )
+
+
     db_session.add(document)
     db_session.flush()
 
@@ -81,6 +87,7 @@ def test_persists_document_chunks_in_postgresql(db_session):
     count = service.persist_document_chunks(
         db=db_session,
         document_id=document.id,
+        claim_token=claim_token,
         chunks=chunks,
     )
 
