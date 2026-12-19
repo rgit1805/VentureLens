@@ -2,6 +2,7 @@
 .venv/
 venv/
 env/
+.trae/
 
 # Python cache / compiled files
 __pycache__/
