@@ -1,9 +1,12 @@
 
 from dataclasses import dataclass
-from uuid import UUID
+from datetime import timedelta
+from uuid import UUID, uuid4
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.db.models.document import Document
 from app.db.models.document_chunk import DocumentChunk
 from app.services.documents.storage import DocumentStorage
@@ -16,6 +19,10 @@ from app.services.document_chunk_persistence_service import (
 )
 from app.services.document_embedding_service import (
     DocumentEmbeddingService,
+)
+from app.services.document_processing_lease import (
+    DocumentLeaseOwnershipError,
+    lock_and_validate_document_lease,
 )
 
 
@@ -61,13 +68,17 @@ class DocumentProcessingService:
         self.chunk_persistence_service = chunk_persistence_service
         self.embedding_service = embedding_service
 
-    def process_document(
+    def _claim_document(
         self,
         db: Session,
         document_id: UUID,
-    ) -> DocumentProcessingResult:
+    ) -> UUID:
+        """
+        Acquire or reclaim a document-processing lease.
 
-        # Atomically acquire the document row lock.
+        Returns the unique claim token assigned to this worker.
+        """
+
         document = (
             db.query(Document)
             .filter(Document.id == document_id)
@@ -80,37 +91,67 @@ class DocumentProcessingService:
                 f"Document {document_id} was not found."
             )
 
-        # Reject duplicate processing requests.
-        if document.processing_status == "processing":
-            raise DocumentAlreadyProcessingError(
-                f"Document {document_id} is already being processed."
-            )
-
-        # Avoid unnecessarily processing completed documents.
         if document.processing_status == "completed":
             raise DocumentAlreadyProcessedError(
                 f"Document {document_id} has already been processed."
             )
 
-        # Only pending and failed documents can be claimed.
-        if document.processing_status not in {"pending", "failed"}:
-            raise DocumentProcessingError(
-                f"Document {document_id} has an invalid processing status: "
-                f"{document.processing_status}."
+        # Get current time from the database.
+        database_now = db.query(func.now()).scalar()
+
+        if document.processing_status == "processing":
+            lease_expiry = database_now - timedelta(
+                seconds=settings.document_processing_lease_seconds
             )
 
-        try:
-            # Claim the document and release the row lock on commit.
-            document.processing_status = "processing"
-            document.processing_error = None
-            db.commit()
+            lease_is_expired = (
+                document.processing_started_at is None
+                or document.processing_started_at <= lease_expiry
+            )
 
+            if not lease_is_expired:
+                raise DocumentAlreadyProcessingError(
+                    f"Document {document_id} is currently being processed."
+                )
+
+        elif document.processing_status not in {"pending", "failed"}:
+            raise DocumentProcessingError(
+                f"Document cannot be processed from status "
+                f"'{document.processing_status}'."
+            )
+
+        # Generate a unique token for this worker.
+        claim_token = uuid4()
+
+        document.processing_status = "processing"
+        document.processing_started_at = database_now
+        document.processing_claim_token = claim_token
+        document.processing_error = None
+
+        db.commit()
+
+        return claim_token
+
+    def process_document(
+        self,
+        db: Session,
+        document_id: UUID,
+    ) -> DocumentProcessingResult:
+        """
+        Process a document while enforcing lease ownership.
+
+        A worker must retain its claim token to persist chunks,
+        embeddings, and the final processing status.
+        """
+
+        # Acquire a lease and obtain this worker's unique token.
+        claim_token = self._claim_document(db, document_id)
+
+        try:
             # Check whether chunks already exist.
             existing_chunks = (
                 db.query(DocumentChunk.id)
-                .filter(
-                    DocumentChunk.document_id == document_id
-                )
+                .filter(DocumentChunk.document_id == document_id)
                 .count()
             )
 
@@ -119,18 +160,25 @@ class DocumentProcessingService:
 
             # Extract and persist chunks only when they do not exist.
             if not reused_existing_chunks:
-                content = self.storage.read_file(
-                    document.storage_path
+                document = (
+                    db.query(Document)
+                    .filter(Document.id == document_id)
+                    .first()
                 )
+
+                if document is None:
+                    raise DocumentNotFoundError(
+                        f"Document {document_id} was not found."
+                    )
+
+                content = self.storage.read_file(document.storage_path)
 
                 sections = self.extraction_service.extract(
                     filename=document.filename,
                     content=content,
                 )
 
-                chunks = self.chunking_service.chunk_sections(
-                    sections
-                )
+                chunks = self.chunking_service.chunk_sections(sections)
 
                 if not chunks:
                     raise DocumentProcessingError(
@@ -141,15 +189,17 @@ class DocumentProcessingService:
                     self.chunk_persistence_service.persist_document_chunks(
                         db=db,
                         document_id=document_id,
+                        claim_token=claim_token,
                         chunks=chunks,
                     )
                 )
 
-            # Generate embeddings for chunks that do not have one.
+            # Generate embeddings using the same ownership token.
             embeddings_generated = (
                 self.embedding_service.embed_document_chunks(
                     db=db,
                     document_id=document_id,
+                    claim_token=claim_token,
                 )
             )
 
@@ -168,15 +218,18 @@ class DocumentProcessingService:
                     f"{unembedded_chunks} document chunks remain unembedded."
                 )
 
-            # Mark processing as completed.
-            document = (
-                db.query(Document)
-                .filter(Document.id == document_id)
-                .first()
+            # Lock the document and verify ownership before completion.
+            completed_document = lock_and_validate_document_lease(
+                db=db,
+                document_id=document_id,
+                claim_token=claim_token,
             )
 
-            document.processing_status = "completed"
-            document.processing_error = None
+            completed_document.processing_status = "completed"
+            completed_document.processing_error = None
+            completed_document.processing_started_at = None
+            completed_document.processing_claim_token = None
+
             db.commit()
 
             return DocumentProcessingResult(
@@ -190,20 +243,29 @@ class DocumentProcessingService:
         except Exception as exc:
             db.rollback()
 
-            # Record failure without retaining a failed transaction.
-            failed_document = (
-                db.query(Document)
-                .filter(Document.id == document_id)
-                .first()
-            )
+            # A worker that has lost ownership must never mark
+            # the document failed.
+            if isinstance(exc, DocumentLeaseOwnershipError):
+                raise
 
-            if failed_document is not None:
-                failed_document.processing_status = "failed"
-                failed_document.processing_error = (
-                    f"{type(exc).__name__}: {exc}"
-                )[:4000]
+            try:
+                failed_document = lock_and_validate_document_lease(
+                    db=db,
+                    document_id=document_id,
+                    claim_token=claim_token,
+                )
+            except DocumentLeaseOwnershipError as ownership_error:
+                db.rollback()
+                raise ownership_error from exc
 
-                db.commit()
+            failed_document.processing_status = "failed"
+            failed_document.processing_error = (
+                f"{type(exc).__name__}: {exc}"
+            )[:4000]
+            failed_document.processing_started_at = None
+            failed_document.processing_claim_token = None
+
+            db.commit()
 
             if isinstance(exc, DocumentProcessingError):
                 raise
@@ -211,4 +273,3 @@ class DocumentProcessingService:
             raise DocumentProcessingError(
                 f"Processing failed for document {document_id}."
             ) from exc
-

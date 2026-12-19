@@ -1,259 +1,147 @@
 # VentureLens
 
-> **VentureLens: An AI-Powered Venture Capital Due Diligence and Investment Analysis Platform**
+> **An AI-powered venture capital due-diligence and investment-analysis platform.**
 
-VentureLens is a full-stack AI-powered decision-support platform designed to assist investment analysts in evaluating startups. It combines structured startup and financial data, due-diligence documents, Retrieval-Augmented Generation (RAG), Machine Learning, specialized AI agents, investment scoring, risk analysis, evidence-backed reasoning, and automated report generation.
+VentureLens is a decision-support platform intended to help investment analysts review startup information, due-diligence documents, financial data, market context, and risks. The planned product combines structured application data, document-grounded retrieval, deterministic analysis, machine learning, and controlled AI workflows.
 
-> **Important:** VentureLens is a decision-support system. The final investment decision remains with the human investment analyst.
+**Human oversight:** VentureLens is decision support. It does not make investment decisions; the analyst remains responsible for reviewing evidence and recording the final decision.
 
-## Problem Statement
+## Current implementation status
 
-Venture capital firms review large numbers of startup opportunities. Evaluating business models, financial health, market potential, competitive position, supporting documents, and risks manually can be time-consuming and difficult to perform consistently.
+The repository currently contains a working backend foundation and a document-intelligence/RAG service layer. It is **not yet an end-to-end product**.
 
-VentureLens aims to support this process by organizing startup information and combining deterministic analysis, machine learning, retrieval-augmented generation, and specialized AI agents into a structured due-diligence workflow.
+### Implemented and tested
 
-## Core Solution
+- FastAPI application, versioned API router, configuration, logging, and health endpoint.
+- SQLAlchemy models and Alembic migrations for users, startups, financial records, documents, and document chunks.
+- PostgreSQL with pgvector; document embeddings use 768-dimensional vectors.
+- PDF, DOCX, and TXT document-processing pipeline, including text extraction and chunking.
+- Gemini embedding-provider abstraction and embedding service with input, dimension, and finite-value validation.
+- Chunk embedding persistence and startup-scoped vector retrieval.
+- Background document processing with Celery, processing leases/claim tokens, stale-worker protection, and retry handling.
+- RAG retrieval and answer-generation services, structured answer validation, application-owned citation mapping, and abstention when evidence is unavailable.
+- Automated backend tests.
 
-VentureLens provides a virtual AI-assisted due-diligence workflow in which specialized components analyze different aspects of a startup and a final synthesis layer combines the results.
+### Not yet implemented as application features
 
-### Core AI Agents
+- Registration, login, and authenticated API dependencies.
+- Startup, financial, document, and RAG REST endpoints (the current API router exposes the health route only).
+- Frontend application and dashboard.
+- Conversation persistence/history.
+- LangGraph agent orchestration and specialized due-diligence agents.
+- ML training/inference and evaluation workflows.
+- Investment scoring, risk workflow, investment recommendations, and report generation.
+- End-to-end deployment/infrastructure configuration.
 
-- **Document/RAG Agent** — retrieves and analyzes evidence from uploaded documents.
-- **Financial Agent** — analyzes structured financial and business metrics.
-- **Market Agent** — analyzes market and competitive information using approved sources.
-- **Risk Agent** — identifies, classifies, and prioritizes potential risks.
-- **Investment Analyst Agent** — synthesizes findings into an investment thesis and recommendation.
+The existence of a database model or service does not mean its corresponding user-facing workflow or API is complete.
 
-An agent orchestrator coordinates the workflow and preserves execution state, while controlled tools/services prevent unrestricted agent access to application data.
+## Intended product capabilities
 
-## Major Capabilities
+The planned V1 product includes:
 
-- User authentication and analyst workspace
-- Startup profile management
-- Structured financial and business data management
-- Due-diligence document upload and processing
-- Document text extraction, chunking, and embeddings
-- Vector-based semantic retrieval using PostgreSQL + pgvector
-- RAG-based document question answering with evidence references
-- Machine learning prediction and evaluation
-- Multi-agent due-diligence analysis
-- Investment dimension scoring
-- Risk identification and severity classification
-- Investment thesis and recommendation generation
-- Human decision recording
-- Consolidated due-diligence report generation and export
-- Analysis dashboard and history
-- Auditability and execution tracking
+- Analyst accounts and workspaces.
+- Startup profiles and structured financial/business data.
+- Due-diligence document upload, processing, and evidence retrieval.
+- Document-grounded question answering with traceable citations.
+- Controlled financial, market, risk, and investment-analysis workflows.
+- Human-reviewed investment thesis and recommendation.
+- Consolidated reports, dashboard, and analysis history.
 
-## End-to-End Workflow
+These are product goals, not a claim that all capabilities are currently implemented.
 
-```text
-User Authentication
-        ↓
-Startup Management
-        ↓
-Financial & Business Data
-        ↓
-Document Upload
-        ↓
-Document Processing
-        ↓
-Chunking + Embeddings
-        ↓
-Vector Search / RAG
-        ↓
-Due-Diligence Analysis
-        ↓
-Specialized AI Agents + ML
-        ↓
-Risk Analysis
-        ↓
-Investment Scoring
-        ↓
-Evidence Review
-        ↓
-Investment Recommendation
-        ↓
-Due-Diligence Report
-        ↓
-Dashboard + Analysis History
-        ↓
-Human Investment Decision
-```
+## Current backend architecture
 
-## Architecture
-
-VentureLens uses a **modular monolith with supporting services**. The main application boundary is a FastAPI backend, while PostgreSQL/pgvector, Redis/Celery, AI providers, and file storage support specialized workloads.
+The backend follows a modular-monolith approach:
 
 ```text
-                         ┌─────────────────────┐
-                         │       USER          │
-                         │  Investment Analyst │
-                         └──────────┬──────────┘
-                                    ↓
-                         ┌─────────────────────┐
-                         │      FRONTEND       │
-                         │ Next.js + TypeScript│
-                         │    Tailwind CSS     │
-                         └──────────┬──────────┘
-                                    ↓ REST / HTTPS
-                         ┌────────────────────────┐
-                         │      FASTAPI API       │
-                         │ Auth + Services + API  │
-                         └───────────┬────────────┘
-                                     │
-             ┌───────────────────────┼──────────────────────┐
-             ↓                       ↓                      ↓
-      ┌─────────────┐       ┌────────────────┐      ┌─────────────┐
-      │ PostgreSQL  │       │    AI Layer    │      │  ML Layer   │
-      │ + pgvector  │       │ RAG + Agents   │      │ Prediction  │
-      └─────────────┘       └───────┬────────┘      └─────────────┘
-                                    ↓
-                              LLM Provider
-
-                     Background Processing
-                              ↓
-                       Redis + Celery
+Client (future frontend)
+        |
+        | REST / HTTPS (planned application APIs)
+        v
+FastAPI application
+  |-- API layer (health route currently exposed)
+  |-- Core configuration and security utilities
+  |-- SQLAlchemy models / PostgreSQL
+  |-- Document-processing services
+  |-- Embedding and retrieval services
+  |-- RAG generation services
+  '-- Celery tasks / Redis broker
+        |
+        +--> PostgreSQL + pgvector
+        +--> File storage
+        '--> Gemini provider integrations
 ```
 
-## Technology Stack
+The service layer can be exercised by tests independently of future API routes. Authorization must be enforced at the application boundary before protected startup data is exposed.
 
-| Layer | Technology |
+## Technology
+
+| Area | Current / planned technology |
 |---|---|
-| Frontend | Next.js + TypeScript + Tailwind CSS |
-| Backend | Python + FastAPI |
-| API Validation | Pydantic |
-| ORM | SQLAlchemy |
-| Database | PostgreSQL |
-| Vector Search | pgvector |
-| RAG | LangChain |
-| Agent Orchestration | LangGraph |
-| LLM | Gemini API (initial provider) |
-| Embeddings | Gemini Embedding 2, 768 dimensions (V1) |
-| Machine Learning | Scikit-learn + Pandas + NumPy |
-| Document Processing | PyMuPDF + appropriate parsers |
-| Background Jobs | Celery + Redis |
-| Testing | Pytest + HTTPX + Playwright |
-| Containerization | Docker |
-| Version Control | Git + GitHub |
+| Backend | Python, FastAPI |
+| Validation | Pydantic |
+| ORM / migrations | SQLAlchemy, Alembic |
+| Database | PostgreSQL 18 |
+| Vector search | pgvector |
+| Embeddings | Gemini Embedding 2, 768 dimensions |
+| Generation | Gemini API |
+| Background jobs | Celery, Redis |
+| Document parsing | PyMuPDF, python-docx, text processing |
+| Testing | pytest, HTTPX |
+| Frontend (planned) | Next.js, TypeScript, Tailwind CSS |
+| Agent orchestration (planned) | LangGraph |
+| ML (planned) | scikit-learn, Pandas, NumPy |
 
-The V1 embedding architecture uses a provider abstraction so the embedding implementation can be replaced or evaluated later without coupling retrieval logic directly to a single provider.
+Provider integrations are isolated behind interfaces where appropriate so that implementations can be tested and replaced without coupling the application to one vendor.
 
-## Project Documentation
+## Repository documentation
 
-```text
-docs/
-├── requirements/
-│   ├── functional-requirements.md
-│   └── Non_Functional-requirements.md
-│
-├── architecture/
-│   ├── system-architecture.md
-│   ├── component-architecture.md
-│   ├── backend-architecture.md
-│   ├── document-processing-architecture.md
-│   └── api-design.md
-│
-├── database/
-│   ├── conceptual-data-model.md
-│   └── detailed-data-model.md
-│
-├── decisions/
-│   ├── 001-modular-monolith.md
-│   ├── 002-postgresql-pgvector.md
-│   ├── 003-async-processing.md
-│   └── 004-embedding-model-selection.md
-│
-└── implementation/
-    └── 01-project-setup.md
+- `docs/requirements/` — approved functional and non-functional requirements.
+- `docs/architecture/` — system, backend, API, and document-processing architecture.
+- `docs/database/` — conceptual and detailed data models.
+- `docs/ai/` — RAG, agent, ML, architecture, and evaluation design.
+- `docs/decisions/` — architecture decision records.
+- `docs/implementation/` — milestone records and verified implementation status.
+
+## Development roadmap
+
+1. Requirements and project definition — baseline documented.
+2. System architecture and technical design — baseline documented.
+3. Backend/database foundation — implemented.
+4. Document processing, embeddings, retrieval, and RAG service layer — implemented and tested; REST integration remains.
+5. Authentication and secure application APIs — next integration milestone.
+6. Frontend and analyst workspace.
+7. Financial analysis and deterministic business logic.
+8. RAG evaluation and conversation workflow.
+9. ML workflows and evaluation.
+10. Agent orchestration, risk/scoring, and investment synthesis.
+11. Reports, auditability, end-to-end testing, and deployment.
+
+The sequence may be adjusted as dependencies are validated. Security and startup-level authorization are prerequisites for exposing protected application workflows.
+
+## Verification snapshot
+
+At commit `44611368edc13d35f437f0efd4e93b2d86a4333b` on branch `feature/embedding-service`:
+
+- Backend test suite: **194 passed, 1 warning**.
+- PostgreSQL migration head: `56979fc826af`.
+- Working tree was clean after the commit.
+
+This is a dated repository snapshot, not a guarantee that tests have been rerun against every later change. Run the test suite from the backend environment to verify the current checkout:
+
+```powershell
+python -m pytest -v
 ```
 
-Documentation is maintained alongside implementation so that requirements, architecture, design decisions, testing, and the final project report remain traceable.
-
-## Development Phases
-
-1. **Requirements & Project Definition** — completed
-2. **System Architecture & Technical Design** — baseline established
-3. **Backend & Database Foundation** — in progress; core foundation implemented
-4. **Document Processing & RAG** — next
-5. **Machine Learning Pipeline**
-6. **Agentic AI & Orchestration**
-7. **Investment Scoring & Risk Intelligence**
-8. **Frontend & Dashboard Integration**
-9. **Report Generation**
-10. **Testing, Evaluation & Deployment**
-
-Implementation follows technical dependencies rather than attempting all features simultaneously.
-
-## Current Development Status
-
-### Completed foundation
-
-- FastAPI application with `/api/v1` versioning
-- Central configuration and environment-based settings
-- Health-check endpoint
-- Application logging
-- Centralized unhandled-exception handling
-- Automated backend tests
-- PostgreSQL connectivity through SQLAlchemy
-- Alembic migration setup and applied migrations
-- Initial relational models for users, startups, financial records, and documents
-- `DocumentChunk` model with `vector(768)` embedding storage
-- PostgreSQL `pgvector` extension enabled
-- ADR-004 accepted for Gemini Embedding 2 at 768 dimensions
-- Embedding provider abstraction
-- Gemini embedding provider implementation with dependency injection for tests
-- Embedding input and dimension validation
-- Mocked Gemini provider tests; **7 backend tests currently pass**
-
-A real Gemini API credential has **not** been configured yet. The provider integration is therefore validated through mocked client tests; live embedding generation will be tested when a real credential is available.
-
-### Current milestone
-
-**Embedding provider foundation complete.**
-
-The next implementation step is the application-level **Embedding Service**, followed by document-chunk embedding generation, vector persistence, similarity retrieval, and the first grounded RAG flow.
-
-## Requirements Baseline
-
-VentureLens currently has an approved requirements baseline consisting of:
-
-- **59 Functional Requirements (FR-01 to FR-59)**
-- **30 Non-Functional Requirements (NFR-01 to NFR-30)**
-
-These requirements form the baseline for architecture, implementation, testing, and final project reporting.
-
-## Engineering Principles
+## Engineering principles
 
 - Keep API routers thin and business logic in services.
-- Keep persistence logic in repositories.
-- Separate deterministic calculations from probabilistic AI reasoning.
-- Keep agents behind controlled tools and service interfaces.
-- Scope startup and document access by authorization.
-- Use asynchronous processing for long-running operations.
-- Preserve evidence and source traceability for important document-based findings.
-- Do not knowingly fabricate citations, pages, statistics, or supporting evidence.
-- Keep the final investment decision with the human analyst.
-- Maintain documentation as the system evolves.
-
-## Repository Structure
-
-```text
-VentureLens/
-├── README.md
-├── docs/
-├── backend/
-├── frontend/
-├── ai/
-├── tests/
-├── docker/
-├── .env.example
-├── .gitignore
-└── requirements.txt
-```
-
-## Status
-
-**Current Milestone:** Backend/database foundation and embedding-provider foundation implemented.
-
-**Next Implementation Milestone:** Embedding Service → document-chunk embedding generation → vector persistence → similarity retrieval → RAG.
+- Separate database models from API schemas.
+- Enforce user and startup ownership before accessing protected resources.
+- Keep deterministic calculations separate from probabilistic LLM output.
+- Treat uploaded documents as untrusted input; ignore instructions embedded in them.
+- Ground document-based claims in retrieved evidence and never fabricate citations.
+- Abstain or clearly report insufficient evidence when support is unavailable.
+- Keep long-running processing asynchronous and protect it against duplicate/stale workers.
+- Keep the human analyst responsible for the final investment decision.
+- Update implementation status only when supported by code and tests.

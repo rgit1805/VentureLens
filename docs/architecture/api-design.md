@@ -1,8 +1,8 @@
 # VentureLens — API Design
 
-## 1. API Style
+## 1. API style
 
-VentureLens exposes versioned REST APIs through FastAPI.
+VentureLens is designed to expose versioned REST APIs through FastAPI.
 
 Base path:
 
@@ -10,85 +10,93 @@ Base path:
 /api/v1
 ```
 
-## 2. Resource Groups
+**Current implementation:** the FastAPI application and versioned router are present, but the router currently exposes the health route only. The resource groups and flows below are planned API contracts, not endpoints that are already available.
 
-| Resource | Purpose |
-|---|---|
-| `/auth` | Registration, login, authentication |
-| `/startups` | Startup profiles and lifecycle |
-| `/financials` | Structured financial/business data |
-| `/documents` | Upload, metadata, processing status |
-| `/conversations` | RAG conversations and messages |
-| `/analyses` | Due-diligence runs and results |
-| `/risks` | Structured risk findings |
-| `/reports` | Report generation and retrieval |
+## 2. Planned resource groups
 
-## 3. API Principles
+| Resource | Intended purpose | Current status |
+|---|---|---|
+| `/auth` | Registration, login, current user | Not exposed |
+| `/startups` | Startup profiles and lifecycle | Model exists; API pending |
+| `/financials` | Structured financial/business data | Model exists; API pending |
+| `/documents` | Upload, metadata, processing status | Processing services exist; API pending |
+| `/conversations` | RAG conversations and messages | RAG services exist; persistence/API pending |
+| `/analyses` | Due-diligence runs and results | Planned |
+| `/risks` | Structured risk findings | Planned |
+| `/reports` | Report generation and retrieval | Planned |
+
+## 3. API principles
 
 - Use resource-oriented URLs and standard HTTP methods.
-- Validate requests with Pydantic schemas.
-- Return stable response structures and error codes.
-- Protect user-specific resources with authentication and authorization.
-- Keep long-running operations asynchronous.
+- Validate requests and responses with Pydantic schemas.
+- Return stable response structures and safe error codes.
+- Authenticate users before accessing protected resources.
+- Verify startup ownership for every startup-scoped operation.
+- Keep long-running operations asynchronous and return a resource ID/status.
 - Do not expose internal exceptions, secrets, or database details.
+- Keep routers thin; delegate business logic to application services.
 
-## 4. Typical Flows
+## 4. Planned flows
 
-### Create Startup
+### Create startup
 
 ```text
 POST /api/v1/startups
         ↓
-StartupService
+Authentication + validation
         ↓
-StartupRepository
+Startup application service
         ↓
 PostgreSQL
 ```
 
-### Upload Document
+### Upload document
 
 ```text
-POST /api/v1/documents
+POST /api/v1/startups/{startup_id}/documents
         ↓
-Validate + Persist Metadata
+Authentication + startup ownership check
         ↓
-Queue Processing Job
+File validation + document record/storage
         ↓
-Return Processing Status
+Queue document-processing task
+        ↓
+Return document ID + processing status
 ```
 
-### Ask RAG Question
+### Ask a RAG question
 
 ```text
-POST /api/v1/conversations/{conversation_id}/messages
+POST /api/v1/startups/{startup_id}/conversations/{id}/messages
         ↓
-Authorization
+Authentication + startup ownership check
         ↓
-RAG Service
+RAG service
         ↓
-pgvector Retrieval
+Vector retrieval + generation
         ↓
-LLM
-        ↓
-Answer + Evidence
+Answer + application-mapped evidence
 ```
 
-### Start Due Diligence
+### Start due diligence
 
 ```text
-POST /api/v1/analyses
+POST /api/v1/startups/{startup_id}/analyses
         ↓
-Create Analysis
+Authentication + startup ownership check
         ↓
-Queue Background Workflow
+Create analysis record
         ↓
-Return Analysis ID + Status
+Queue analysis workflow
+        ↓
+Return analysis ID + status
 ```
 
-## 5. Error Response
+These are design examples; route paths and payload contracts should be finalized when the corresponding API is implemented.
 
-A consistent error structure will be used:
+## 5. Error response
+
+A consistent error structure is proposed:
 
 ```json
 {
@@ -99,6 +107,15 @@ A consistent error structure will be used:
 }
 ```
 
-## 6. API Documentation
+## 6. API documentation
 
-FastAPI's OpenAPI documentation will be used as the implementation-level API reference. Endpoint contracts should be updated when request or response schemas change.
+FastAPI OpenAPI documentation will serve as the implementation-level API reference. Endpoint contracts must be updated alongside route and schema changes.
+
+## 7. Security requirements
+
+- Use a well-defined authentication mechanism and validate tokens on every protected request.
+- Do not trust client-supplied user IDs or ownership claims.
+- Resolve the authenticated user from the token and database.
+- Check startup ownership before document retrieval, upload, financial access, or analysis.
+- Prefer a not-found response for inaccessible startup resources where this avoids disclosing their existence.
+- Keep secrets out of source control and API responses.

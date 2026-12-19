@@ -1,7 +1,7 @@
 
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,10 +17,19 @@ class Settings(BaseSettings):
 
     database_url: str
 
+    # Authentication and JWT configuration
+    jwt_secret_key: SecretStr
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = Field(
+        default=30,
+        gt=0,
+    )
+
     # Embedding configuration
     embedding_provider: str = "gemini"
     embedding_model: str = "gemini-embedding-2"
     embedding_dimension: int = 768
+    generation_model: str = "gemini-2.5-flash"
 
     # Gemini API configuration
     gemini_api_key: str | None = None
@@ -31,16 +40,28 @@ class Settings(BaseSettings):
         default=25 * 1024 * 1024,
         gt=0,
     )
-        # Document chunking configuration
+
+    # Document chunking configuration
     document_chunk_size_chars: int = Field(
         default=1200,
         gt=0,
     )
+    # Document processing lease configuration
+    document_processing_lease_seconds: int = Field(
+        default=900,
+        gt=0,
+    )
+
+
 
     document_chunk_overlap_chars: int = Field(
         default=200,
         ge=0,
     )
+
+    # Celery and Redis configuration
+    celery_broker_url: str = "redis://localhost:6379/0"
+    celery_result_backend: str = "redis://localhost:6379/1"
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,

@@ -4,6 +4,9 @@ from sqlalchemy.orm import Session
 
 from app.db.models.document_chunk import DocumentChunk
 from app.services.documents.chunking import DocumentChunkData
+from app.services.document_processing_lease import (
+    lock_and_validate_document_lease,
+)
 
 
 class DocumentChunkPersistenceError(ValueError):
@@ -17,13 +20,14 @@ class DocumentChunkPersistenceService:
         self,
         db: Session,
         document_id: UUID,
+        claim_token: UUID,
         chunks: list[DocumentChunkData],
     ) -> int:
         """
-        Replace a document's existing chunks atomically.
+        Replace document chunks only if the caller owns the active lease.
 
-        Existing chunks are retained if validation fails or the database
-        transaction fails. Returns the number of newly persisted chunks.
+        Ownership validation, deletion, insertion, and commit occur
+        within the same transaction.
         """
 
         self._validate_chunks(chunks)
@@ -40,9 +44,19 @@ class DocumentChunkPersistenceService:
         ]
 
         try:
+            # Lock the document and verify worker ownership.
+            lock_and_validate_document_lease(
+                db=db,
+                document_id=document_id,
+                claim_token=claim_token,
+            )
+
+            # Replace chunks inside the ownership-protected transaction.
             (
                 db.query(DocumentChunk)
-                .filter(DocumentChunk.document_id == document_id)
+                .filter(
+                    DocumentChunk.document_id == document_id
+                )
                 .delete(synchronize_session=False)
             )
 
@@ -79,7 +93,10 @@ class DocumentChunkPersistenceService:
                 "Chunk indexes must be sequential, starting from zero."
             )
 
-        if any(not chunk.content or not chunk.content.strip() for chunk in chunks):
+        if any(
+            not chunk.content or not chunk.content.strip()
+            for chunk in chunks
+        ):
             raise DocumentChunkPersistenceError(
                 "Chunk content cannot be empty."
             )

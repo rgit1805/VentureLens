@@ -2,33 +2,25 @@
 
 ## Status
 
-**Implemented — backend and database foundation established; embedding-provider foundation added.**
-
-This document records the actual implementation progress for the initial project setup milestone. It is intentionally limited to work that has been completed and verified.
+**Completed.** This milestone established the initial backend and database development foundation. Later document-processing and RAG work is recorded in [Implementation 02 — Document Intelligence and RAG](02-document-intelligence-and-rag.md).
 
 ## Objective
 
-Establish a reproducible development foundation for VentureLens before implementing business functionality.
+Establish a reproducible development foundation for VentureLens before implementing application workflows.
 
-## Implemented Backend Foundation
+## Implemented foundation
 
-The following foundation components are now implemented:
+- Python virtual environment and dependency management.
+- FastAPI application with versioned API structure and health endpoint.
+- Central environment-based configuration.
+- Application logging and centralized unhandled-exception handling.
+- PostgreSQL connectivity through SQLAlchemy.
+- Alembic migration setup.
+- Automated backend test foundation.
 
-- Python virtual environment
-- FastAPI application
-- Central configuration using environment variables
-- Health-check endpoint
-- Structured application logging
-- Centralized unhandled exception handling
-- API versioning under `/api/v1`
-- PostgreSQL connectivity
-- SQLAlchemy database session management
-- Alembic migration setup
-- Automated backend tests
+## Database foundation
 
-## Implemented Database Foundation
-
-The initial relational schema has been established through SQLAlchemy models and Alembic migrations:
+Initial SQLAlchemy models and migrations establish:
 
 - `users`
 - `startups`
@@ -36,136 +28,44 @@ The initial relational schema has been established through SQLAlchemy models and
 - `documents`
 - `document_chunks`
 
-The database foundation also includes:
+The database uses PostgreSQL and pgvector. The document-chunk embedding column is configured as `vector(768)`. Foreign keys and relevant uniqueness constraints protect relational integrity.
 
-- PostgreSQL 18
-- PostgreSQL `pgvector` extension
-- `document_chunks.embedding` using `vector(768)`
-- Composite uniqueness for startup financial records by fiscal year
-- Foreign-key relationships between dependent entities
+## Initial embedding-provider foundation
 
-## Implemented Embedding Foundation
+The embedding layer introduced:
 
-The first embedding-layer foundation is now in place:
+- An application-level `EmbeddingProvider` interface.
+- A Gemini embedding-provider implementation.
+- Configuration for Gemini Embedding 2 and 768-dimensional vectors.
+- Dependency injection to test provider behavior without coupling tests to a live API.
+- Input and output-dimension validation.
 
-- Embedding configuration in application settings
-- `EmbeddingProvider` application-level interface
-- `GeminiEmbeddingProvider` implementation
-- Gemini Embedding 2 configuration
-- 768-dimensional output configuration
-- Dependency injection of the Gemini client for testing
-- Empty-input validation
-- Embedding-dimension validation
-- Mocked provider tests without requiring a live API credential
+This initial provider milestone was subsequently extended by the embedding service, chunk persistence, retrieval, and RAG generation documented in Implementation 02.
 
-The selected architecture is documented in **ADR-004: Embedding Model Selection**.
+## Environment and secrets
 
-A real Gemini API credential has not been configured yet. Live API generation is therefore intentionally deferred; the provider implementation is currently validated through mocked client tests.
+Environment-specific values are loaded through application settings. Local environment files and credentials must not be committed. Use the example environment file as a template and provide real secrets only through the local environment or an approved secret manager.
 
-## Verification
+## Verification record
 
-The setup milestone has been verified through:
+The initial setup was verified through application startup, health checks, database connectivity, migrations, pgvector availability, and focused automated tests.
 
-1. Backend application startup and health endpoint verification.
-2. Configuration loading verification.
-3. PostgreSQL connectivity verification.
-4. Alembic migration execution.
-5. PostgreSQL/pgvector extension verification.
-6. Vector column verification on `document_chunks`.
-7. Automated backend test execution.
+The early **7-test** result recorded during this milestone is historical. It has been superseded by the expanded test suite documented in Implementation 02; consult that document for the later verification snapshot.
 
-**Current test result: 7 tests passed.**
+## Architecture decisions
 
-The current test suite covers:
+- PostgreSQL is the primary relational database.
+- pgvector provides vector storage and similarity search for V1.
+- Gemini Embedding 2 is the selected initial embedding provider.
+- Embedding dimensions are configured as 768.
+- Provider-specific code is isolated behind an application interface.
+- Automated tests use dependency injection and mocks where external API calls are unnecessary.
 
-- Health endpoint
-- Root endpoint
-- Embedding configuration
-- Embedding provider contract
-- Gemini provider success behavior
-- Empty-input validation
-- Embedding-dimension validation
-
-A Starlette/httpx deprecation warning remains in the test environment; it does not currently cause test failure and is deferred as maintenance work.
-
-## Environment Management
-
-Secrets and environment-specific configuration are supplied through environment variables.
-
-- `backend/.env` is local-only and must not be committed.
-- `backend/.env.example` documents required variables without real credentials.
-- Gemini API credentials must never be committed or exposed through frontend code.
-
-## Repository Structure
-
-The implemented backend currently follows this direction:
-
-```text
-backend/
-└── app/
-    ├── main.py
-    ├── api/
-    │   └── v1/
-    ├── core/
-    ├── db/
-    │   └── models/
-    └── ai/
-        └── embeddings/
-```
-
-Additional application modules will be introduced as their corresponding V1 features are implemented.
-
-## Related Architecture
-
-The current embedding architecture is:
-
-```text
-Business / Application Code
-          ↓
-   Embedding Service
-          ↓
- Embedding Provider
-          ↓
-   Gemini / Future Provider
-```
-
-The **Embedding Service** is the next implementation component. It will provide the application-facing orchestration layer before embedding generation is connected to document chunks and vector retrieval.
-
-## Next Implementation Step
-
-**Embedding Service**
-
-After the service is implemented and tested, the next dependency sequence is:
-
-```text
-Embedding Service
-        ↓
-Document-chunk embedding generation
-        ↓
-Vector persistence
-        ↓
-Similarity retrieval
-        ↓
-RAG retrieval
-        ↓
-Grounded document Q&A
-```
-
-## Implementation Record
-
-### Key decisions
-
-- PostgreSQL remains the primary relational database.
-- pgvector is used instead of introducing a separate vector database for V1.
-- Gemini Embedding 2 is the selected V1 embedding provider.
-- Embeddings use 768 dimensions.
-- Embedding generation is isolated behind a provider abstraction.
-- Tests use dependency injection and mocks so development does not depend on a live API credential.
-
-### Related documentation
+## Related documentation
 
 - `docs/decisions/004-embedding-model-selection.md`
 - `docs/database/conceptual-data-model.md`
 - `docs/database/detailed-data-model.md`
 - `docs/architecture/document-processing-architecture.md`
 - `docs/architecture/backend-architecture.md`
+- `docs/ai/rag-design.md`
