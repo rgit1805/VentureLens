@@ -3,50 +3,61 @@
 
 /* =========================================================
    VENTURELENS — DESIGN SYSTEM
-   Direction: Institutional Forest
+   Direction: Obsidian · Platinum · Paper
    Typography: Editorial Brand + Analytical Interface
+   Default theme: light (authenticated workspace).
+   The public landing page applies dark surfaces locally.
    ========================================================= */
 
 :root {
   color-scheme: light;
 
-  /* BRAND PALETTE */
-  --color-ivory: #F3F0E7;
-  --color-paper: #FCFBF7;
-  --color-forest: #1C3027;
-  --color-optical: #657C66;
-  --color-charcoal: #191E1B;
-  --color-champagne: #C5AA7A;
-  --color-mist: #D9DCD4;
+  /* BRAND CORE */
+  --color-obsidian: #101113;
+  --color-carbon: #191B1F;
+  --color-graphite: #24272C;
+  --color-platinum: #C4CAD0;
+  --color-silver: #8D969F;
+  --color-paper-warm: #F3F2EE;
+  --color-paper: #FCFCFB;
+  --color-white: #FFFFFF;
 
-  /* SEMANTIC COLOURS */
-  --color-success: #547B59;
-  --color-warning: #C49A50;
-  --color-critical: #B75C52;
-  --color-neutral: #777D77;
+  /* SEMANTIC ACCENTS */
+  --color-accent-blue: #557DA8;
+  --color-accent-emerald: #258568;
+  --color-accent-red: #C65D5D;
+  --color-accent-amber: #C28B3C;
+  --color-accent-teal: #579D91;
+  --color-accent-violet: #8275A9;
+
+  /* SEMANTIC STATUS */
+  --color-success: #258568;
+  --color-warning: #C28B3C;
+  --color-critical: #C65D5D;
+  --color-neutral: #8D969F;
 
   /* TEXT */
-  --color-ink: #252B26;
-  --color-muted: #747A72;
-  --color-subtle: #969B92;
-  --color-inverse: #FCFBF7;
+  --color-ink: #24272C;
+  --color-muted: #6C747B;
+  --color-subtle: #8D969F;
+  --color-inverse: #F3F2EE;
 
   /* BORDERS */
-  --color-border: #E2E1D8;
-  --color-border-strong: #C9CCC2;
-  --color-border-dark: #39483F;
+  --color-border: #E2E1DB;
+  --color-border-strong: #C4CAD0;
+  --color-border-dark: #303338;
 
   /* SURFACES */
-  --background: var(--color-ivory);
+  --background: var(--color-paper-warm);
   --foreground: var(--color-ink);
   --surface-primary: var(--color-paper);
-  --surface-secondary: #EAEAE1;
-  --surface-dark: var(--color-charcoal);
-  --surface-brand: var(--color-forest);
+  --surface-secondary: #EAEAE4;
+  --surface-dark: var(--color-obsidian);
+  --surface-brand: var(--color-carbon);
 
   /* FONT FAMILIES */
-  --font-display: var(--font-instrument-serif), Georgia, serif;
-  --font-interface: var(--font-geist-sans), Arial, sans-serif;
+  --font-display: var(--font-space-grotesk), Arial, sans-serif;
+  --font-interface: var(--font-space-grotesk), Arial, sans-serif;
   --font-data: var(--font-geist-mono), monospace;
 
   /* DISPLAY TYPOGRAPHY */
@@ -102,14 +113,14 @@
   --radius-xl: 24px;
 
   /* SHADOWS */
-  --shadow-paper: 0 2px 12px rgba(25, 30, 27, 0.035);
-  --shadow-elevated: 0 12px 36px rgba(25, 30, 27, 0.08);
-  --shadow-optical: 0 20px 70px rgba(28, 48, 39, 0.14);
+  --shadow-paper: 0 2px 12px rgba(16, 17, 19, 0.04);
+  --shadow-elevated: 0 12px 36px rgba(16, 17, 19, 0.08);
+  --shadow-optical: 0 20px 70px rgba(16, 17, 19, 0.18);
 
   /* OPTICAL IDENTITY */
-  --lens-ring: rgba(101, 124, 102, 0.24);
-  --lens-highlight: rgba(197, 170, 122, 0.55);
-  --lens-glass: rgba(252, 251, 247, 0.22);
+  --lens-ring: rgba(196, 202, 208, 0.24);
+  --lens-highlight: rgba(196, 202, 208, 0.55);
+  --lens-glass: rgba(252, 252, 251, 0.06);
 
   /* MOTION */
   --motion-fast: 160ms;
@@ -118,22 +129,35 @@
   --ease-refined: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* BACKWARD-COMPATIBLE TOKENS */
-  --color-graphite: var(--color-charcoal);
-  --color-graphite-soft: var(--color-forest);
-  --color-forest-dark: #14251D;
-  --color-brass: var(--color-champagne);
+  --color-ivory: var(--color-paper-warm);
+  --color-mist: #E6E5DF;
+  --color-forest: var(--color-graphite);
+  --color-forest-dark: var(--color-obsidian);
+  --color-charcoal: var(--color-carbon);
+  --color-champagne: var(--color-platinum);
+  --color-brass: var(--color-platinum);
+  --color-optical: var(--color-silver);
+  --color-optical-green: var(--color-accent-teal);
+  --color-graphite-soft: var(--color-carbon);
   --color-paper-old: var(--color-paper);
 }
 
 /* TAILWIND THEME */
 @theme inline {
-  --color-ivory: var(--color-ivory);
+  --color-obsidian: var(--color-obsidian);
+  --color-carbon: var(--color-carbon);
+  --color-graphite: var(--color-graphite);
+  --color-platinum: var(--color-platinum);
+  --color-silver: var(--color-silver);
+  --color-paper-warm: var(--color-paper-warm);
   --color-paper: var(--color-paper);
-  --color-forest: var(--color-forest);
-  --color-optical: var(--color-optical);
-  --color-charcoal: var(--color-charcoal);
-  --color-champagne: var(--color-champagne);
-  --color-mist: var(--color-mist);
+
+  --color-accent-blue: var(--color-accent-blue);
+  --color-accent-emerald: var(--color-accent-emerald);
+  --color-accent-red: var(--color-accent-red);
+  --color-accent-amber: var(--color-accent-amber);
+  --color-accent-teal: var(--color-accent-teal);
+  --color-accent-violet: var(--color-accent-violet);
 
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
@@ -145,7 +169,14 @@
   --color-subtle: var(--color-subtle);
   --color-border: var(--color-border);
 
-  --font-sans: var(--font-geist-sans);
+  --color-ivory: var(--color-ivory);
+  --color-mist: var(--color-mist);
+  --color-forest: var(--color-forest);
+  --color-charcoal: var(--color-charcoal);
+  --color-champagne: var(--color-champagne);
+  --color-optical: var(--color-optical);
+
+  --font-sans: var(--font-space-grotesk);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -190,12 +221,12 @@ a {
 }
 
 ::selection {
-  background: #D5DED2;
-  color: var(--color-forest);
+  background: var(--color-platinum);
+  color: var(--color-obsidian);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-optical);
+  outline: 2px solid var(--color-accent-blue);
   outline-offset: 3px;
 }
 
@@ -357,7 +388,7 @@ a {
 .optical-crosshair::after {
   position: absolute;
   content: "";
-  background: var(--color-champagne);
+  background: var(--color-platinum);
 }
 
 .optical-crosshair::before {

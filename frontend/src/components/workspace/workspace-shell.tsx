@@ -4,41 +4,46 @@
 import type { ReactNode } from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Activity,
-  ArrowUpRight,
   BookOpen,
   BriefcaseBusiness,
   ChartNoAxesCombined,
-  FileSearch,
   Fingerprint,
   Layers3,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ShieldCheck,
-  Workflow,
+  UserRound,
   X,
 } from "lucide-react";
 
-type SidebarMode = "expanded" | "compact" | "hidden";
+import {
+  AppHeader,
+  type SidebarMode,
+  type WorkspaceUser,
+} from "./app-header";
 
 const STORAGE_KEY = "venturelens-sidebar-mode";
 const SIDEBAR_EVENT = "venturelens-sidebar-change";
 
 const primaryNavigation = [
-  { label: "Overview", href: "#overview", icon: Layers3 },
-  { label: "Research workflow", href: "#method", icon: Workflow },
-  { label: "Evidence standard", href: "#principles", icon: ShieldCheck },
+  { label: "Overview", href: "/workspace", icon: Layers3 },
+  { label: "Startup portfolio", href: "/workspace/startups", icon: BriefcaseBusiness },
+  { label: "Profile", href: "/workspace/profile", icon: UserRound },
 ];
 
 const plannedNavigation = [
-  { label: "Startup portfolio", icon: BriefcaseBusiness },
-  { label: "Document intelligence", icon: FileSearch },
   { label: "Financial analysis", icon: ChartNoAxesCombined },
   { label: "Market intelligence", icon: Activity },
   { label: "Investment thesis", icon: BookOpen },
 ];
+
+function isActivePath(pathname: string, href: string): boolean {
+  if (href === "/workspace") {
+    return pathname === "/workspace";
+  }
+
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 // External store: browser localStorage is the source of truth.
 function getSidebarModeSnapshot(): SidebarMode {
@@ -93,17 +98,17 @@ function Brand({ compact = false }: { compact?: boolean }) {
         compact ? "justify-center" : "gap-3"
       }`}
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.07] text-[#c5d6ca]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.07] text-[#C4CAD0]">
         <Fingerprint size={21} strokeWidth={1.6} />
       </span>
 
       {!compact && (
         <span className="min-w-0">
-          <span className="block text-[15px] font-semibold tracking-[0.02em] text-[#f3f1ea]">
+          <span className="block text-[15px] font-semibold tracking-[0.02em] text-[#F3F2EE]">
             VentureLens
           </span>
 
-          <span className="mt-0.5 block whitespace-nowrap text-[9px] tracking-[0.2em] text-[#aebbb3]">
+          <span className="mt-0.5 block whitespace-nowrap text-[9px] tracking-[0.2em] text-[#8D969F]">
             INVESTMENT INTELLIGENCE
           </span>
         </span>
@@ -114,17 +119,16 @@ function Brand({ compact = false }: { compact?: boolean }) {
 
 function NavigationLink({
   item,
-  index,
   compact,
   onNavigate,
 }: {
   item: (typeof primaryNavigation)[number];
-  index: number;
   compact: boolean;
   onNavigate?: () => void;
 }) {
+  const pathname = usePathname();
   const Icon = item.icon;
-  const active = index === 0;
+  const active = isActivePath(pathname, item.href);
 
   return (
     <Link
@@ -136,12 +140,12 @@ function NavigationLink({
         compact ? "justify-center px-2" : "gap-3 px-3"
       } ${
         active
-          ? "bg-[#52776b]/25 text-[#e2ece3]"
-          : "text-[#b9c2bc] hover:bg-white/[0.06] hover:text-white"
+          ? "bg-[#C4CAD0]/12 text-[#F3F2EE]"
+          : "text-[#8D969F] hover:bg-white/[0.06] hover:text-[#F3F2EE]"
       }`}
     >
       {active && (
-        <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-[#9bb9a3]" />
+        <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-[#C4CAD0]" />
       )}
 
       <Icon size={17} strokeWidth={1.7} className="shrink-0" />
@@ -151,7 +155,7 @@ function NavigationLink({
           <span className="truncate text-[12px]">{item.label}</span>
 
           {active && (
-            <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-[#a4c4ac]" />
+            <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-[#C4CAD0]" />
           )}
         </>
       )}
@@ -172,7 +176,7 @@ function PlannedLink({
     <div
       aria-disabled="true"
       title={`${item.label} — planned feature`}
-      className={`flex min-h-11 cursor-not-allowed items-center rounded-lg text-[#87938c] transition-colors ${
+      className={`flex min-h-11 cursor-not-allowed items-center rounded-lg text-[#8D969F]/60 transition-colors ${
         compact ? "justify-center px-2" : "gap-3 px-3"
       }`}
     >
@@ -204,17 +208,16 @@ function SidebarContent({
 
       <div className="workspace-sidebar-scroll flex-1 overflow-y-auto px-3 py-7">
         {!compact && (
-          <p className="mb-3 px-3 text-[9px] font-semibold tracking-[0.2em] text-[#a1ada6]">
+          <p className="mb-3 px-3 text-[9px] font-semibold tracking-[0.2em] text-[#8D969F]">
             WORKSPACE
           </p>
         )}
 
         <nav aria-label="Workspace navigation" className="space-y-1">
-          {primaryNavigation.map((item, index) => (
+          {primaryNavigation.map((item) => (
             <NavigationLink
               key={item.label}
               item={item}
-              index={index}
               compact={compact}
               onNavigate={onNavigate}
             />
@@ -228,11 +231,11 @@ function SidebarContent({
         >
           {!compact && (
             <>
-              <p className="text-[9px] font-semibold tracking-[0.2em] text-[#a1ada6]">
+              <p className="text-[9px] font-semibold tracking-[0.2em] text-[#8D969F]">
                 INTELLIGENCE
               </p>
 
-              <span className="rounded border border-white/15 px-1.5 py-0.5 text-[8px] tracking-wider text-[#aebbb3]">
+              <span className="rounded border border-white/15 px-1.5 py-0.5 text-[8px] tracking-wider text-[#8D969F]">
                 PLANNED
               </span>
             </>
@@ -261,30 +264,30 @@ function SidebarContent({
         {!compact ? (
           <>
             <div className="flex items-start gap-3 px-1">
-              <span className="mt-0.5 shrink-0 text-[#c09a62]">
+              <span className="mt-0.5 shrink-0 text-[#C4CAD0]">
                 <Fingerprint size={16} />
               </span>
 
               <div>
-                <p className="text-[11px] font-medium text-[#e7e7df]">
+                <p className="text-[11px] font-medium text-[#F3F2EE]">
                   Built for conviction.
                 </p>
 
-                <p className="mt-1 text-[10px] leading-[1.8] text-[#a5b0a8]">
+                <p className="mt-1 text-[10px] leading-[1.8] text-[#8D969F]">
                   Research grounded in evidence. Decisions guided by
                   people.
                 </p>
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] px-1 pt-4 text-[9px] tracking-wider text-[#9ba79f]">
+            <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] px-1 pt-4 text-[9px] tracking-wider text-[#8D969F]">
               <span>VENTURELENS</span>
               <span>V 0.1</span>
             </div>
           </>
         ) : (
           <div
-            className="flex justify-center py-2 text-[#c09a62]"
+            className="flex justify-center py-2 text-[#C4CAD0]"
             title="Built for conviction"
           >
             <Fingerprint size={18} />
@@ -307,7 +310,7 @@ function Sidebar({
   return (
     <aside
       aria-label="Desktop workspace sidebar"
-      className={`fixed inset-y-0 left-0 z-30 hidden flex-col overflow-hidden border-r border-white/[0.07] bg-[#171c20] text-[#f3f1ea] transition-[width] duration-300 ease-in-out lg:flex ${
+      className={`fixed inset-y-0 left-0 z-30 hidden flex-col overflow-hidden border-r border-white/[0.07] bg-[#101113] text-[#F3F2EE] transition-[width] duration-300 ease-in-out lg:flex ${
         compact ? "w-[76px]" : "w-[264px]"
       }`}
     >
@@ -353,7 +356,7 @@ function MobileDrawer({
         aria-label="Close navigation menu"
         tabIndex={open ? 0 : -1}
         onClick={onClose}
-        className={`fixed inset-0 z-40 bg-[#101713]/60 backdrop-blur-[2px] transition-opacity duration-300 lg:hidden ${
+        className={`fixed inset-0 z-40 bg-[#101113]/60 backdrop-blur-[2px] transition-opacity duration-300 lg:hidden ${
           open
             ? "pointer-events-auto opacity-100"
             : "pointer-events-none opacity-0"
@@ -364,7 +367,7 @@ function MobileDrawer({
         id="mobile-workspace-drawer"
         aria-label="Mobile workspace navigation"
         aria-hidden={!open}
-        className={`fixed inset-y-0 left-0 z-50 flex w-[min(88vw,320px)] flex-col border-r border-white/[0.08] bg-[#171c20] text-[#f3f1ea] shadow-2xl transition-transform duration-300 ease-out lg:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(88vw,320px)] flex-col border-r border-white/[0.08] bg-[#101113] text-[#F3F2EE] shadow-2xl transition-transform duration-300 ease-out lg:hidden ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -376,7 +379,7 @@ function MobileDrawer({
             onClick={onClose}
             aria-label="Close navigation"
             tabIndex={open ? 0 : -1}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#c1cbc3] transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9bb9a3]"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#C4CAD0] transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C4CAD0]"
           >
             <X size={19} />
           </button>
@@ -389,8 +392,10 @@ function MobileDrawer({
 }
 
 export function WorkspaceShell({
+  user,
   children,
 }: {
+  user: WorkspaceUser;
   children: ReactNode;
 }) {
   const sidebarMode = useSyncExternalStore(
@@ -418,7 +423,7 @@ export function WorkspaceShell({
   const sidebarVisible = sidebarMode !== "hidden";
 
   return (
-    <div className="min-h-screen bg-[#f3f1ea]">
+    <div className="min-h-screen bg-[#F3F2EE]">
       {sidebarVisible && (
         <Sidebar
           mode={sidebarMode}
@@ -440,90 +445,15 @@ export function WorkspaceShell({
               : "lg:ml-0"
         }`}
       >
-        <header className="sticky top-0 z-20 flex h-[62px] items-center justify-between border-b border-[#deded5] bg-[#faf9f5]/95 px-4 backdrop-blur-md sm:px-6 lg:px-9">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open workspace navigation"
-              aria-expanded={mobileOpen}
-              aria-controls="mobile-workspace-drawer"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#35443a] transition-colors hover:bg-[#e9e9e0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#52776b] lg:hidden"
-            >
-              <Menu size={19} />
-            </button>
-
-            {sidebarMode === "hidden" && (
-              <button
-                type="button"
-                onClick={showSidebar}
-                aria-label="Show sidebar"
-                title="Show sidebar"
-                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#35443a] transition-colors hover:bg-[#e9e9e0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#52776b] lg:flex"
-              >
-                <PanelLeftOpen size={18} />
-              </button>
-            )}
-
-            <div className="flex min-w-0 items-center gap-2 text-[11px] text-[#657169]">
-              <span className="hidden sm:inline">Workspace</span>
-              <span className="hidden text-[#b5bab3] sm:inline">/</span>
-              <span className="truncate font-medium text-[#28322e]">
-                Overview
-              </span>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-3 sm:gap-5">
-            <div className="hidden items-center gap-2 text-[10px] tracking-[0.1em] text-[#657169] sm:flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#52776b]" />
-              EVIDENCE-LED RESEARCH
-
-              <ArrowUpRight
-                size={13}
-                className="ml-1 text-[#87958b]"
-              />
-            </div>
-
-            <div className="hidden items-center gap-1 border-l border-[#deded5] pl-3 lg:flex">
-              {sidebarMode !== "hidden" && (
-                <button
-                  type="button"
-                  onClick={toggleCompactMode}
-                  aria-label={
-                    sidebarMode === "compact"
-                      ? "Expand sidebar"
-                      : "Use compact sidebar"
-                  }
-                  title={
-                    sidebarMode === "compact"
-                      ? "Expand sidebar"
-                      : "Compact sidebar"
-                  }
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-[#657169] transition-colors hover:bg-[#e9e9e0] hover:text-[#25302b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#52776b]"
-                >
-                  {sidebarMode === "compact" ? (
-                    <PanelLeftOpen size={17} />
-                  ) : (
-                    <PanelLeftClose size={17} />
-                  )}
-                </button>
-              )}
-
-              {sidebarMode !== "hidden" && (
-                <button
-                  type="button"
-                  onClick={hideSidebar}
-                  aria-label="Hide sidebar"
-                  title="Hide sidebar"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-[#657169] transition-colors hover:bg-[#e9e9e0] hover:text-[#25302b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#52776b]"
-                >
-                  <X size={17} />
-                </button>
-              )}
-            </div>
-          </div>
-        </header>
+        <AppHeader
+          sidebarMode={sidebarMode}
+          user={user}
+          mobileOpen={mobileOpen}
+          onOpenMobile={() => setMobileOpen(true)}
+          onToggleCompact={toggleCompactMode}
+          onHideSidebar={hideSidebar}
+          onShowSidebar={showSidebar}
+        />
 
         <main>{children}</main>
       </div>

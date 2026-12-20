@@ -1,0 +1,182 @@
+import type { ReactNode } from "react";
+
+/* ------------------------------------------------------------------ *
+ * Presentational primitives shared across the workspace.
+ * Intentionally free of server-only imports so they can be used from
+ * both server and client components.
+ * ------------------------------------------------------------------ */
+
+export const inputClassName =
+  "w-full rounded-lg border border-[#E2E1DB] bg-white px-3 py-2 text-[13px] text-[#101113] placeholder:text-[#8D969F] transition-colors focus:border-[#101113] focus:outline-none focus:ring-2 focus:ring-[#101113]/10";
+
+export const labelClassName =
+  "mb-1.5 block text-[11px] font-semibold tracking-[0.06em] text-[#6C747B]";
+
+export const primaryButtonClassName =
+  "inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#101113] px-4 text-[12px] font-medium text-[#F3F2EE] transition-colors hover:bg-[#24272C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101113] disabled:cursor-not-allowed disabled:opacity-60";
+
+export const secondaryButtonClassName =
+  "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#E2E1DB] bg-white px-4 text-[12px] font-medium text-[#24272C] transition-colors hover:bg-[#EAEAE4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24272C] disabled:cursor-not-allowed disabled:opacity-60";
+
+export const dangerButtonClassName =
+  "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#C65D5D]/35 bg-white px-4 text-[12px] font-medium text-[#A04444] transition-colors hover:bg-[#C65D5D]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C65D5D] disabled:cursor-not-allowed disabled:opacity-60";
+
+export function PageShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="px-4 py-10 sm:px-6 lg:px-10">
+      <div className="mx-auto flex max-w-[1080px] flex-col gap-9">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function PageHeader({
+  overline,
+  title,
+  description,
+  actions,
+}: {
+  overline: string;
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="flex flex-col gap-5 border-b border-[#E2E1DB] pb-7 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <p className="type-overline text-[#6C747B]">{overline}</p>
+
+        <h1 className="mt-3 font-editorial text-[clamp(1.75rem,3.2vw,2.5rem)] leading-tight tracking-[-0.03em] text-[#101113]">
+          {title}
+        </h1>
+
+        {description && (
+          <p className="mt-3 max-w-[620px] type-body-sm text-[#6C747B]">
+            {description}
+          </p>
+        )}
+      </div>
+
+      {actions && (
+        <div className="flex shrink-0 items-center gap-3">{actions}</div>
+      )}
+    </header>
+  );
+}
+
+export function Panel({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`rounded-xl border border-[#E2E1DB] bg-[#FCFCFB] ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function PanelHeading({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3 border-b border-[#E2E1DB] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <h2 className="text-[13px] font-semibold text-[#101113]">{title}</h2>
+
+        {description && (
+          <p className="mt-1 type-caption text-[#6C747B]">{description}</p>
+        )}
+      </div>
+
+      {action}
+    </div>
+  );
+}
+
+export function EmptyState({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="rounded-xl border border-dashed border-[#C4CAD0] bg-[#FCFCFB] px-6 py-14 text-center">
+      <p className="text-[13px] font-medium text-[#24272C]">{title}</p>
+
+      {description && (
+        <p className="mx-auto mt-2 max-w-[440px] type-body-sm text-[#6C747B]">
+          {description}
+        </p>
+      )}
+
+      {children && <div className="mt-6 flex justify-center">{children}</div>}
+    </div>
+  );
+}
+
+const STATUS_STYLES: Record<
+  string,
+  { label: string; text: string; border: string; dot: string }
+> = {
+  pending: {
+    label: "Pending",
+    text: "text-[#6C747B]",
+    border: "border-[#C4CAD0]",
+    dot: "bg-[#8D969F]",
+  },
+  processing: {
+    label: "Processing",
+    text: "text-[#8A6420]",
+    border: "border-[#C28B3C]/40",
+    dot: "bg-[#C28B3C]",
+  },
+  completed: {
+    label: "Completed",
+    text: "text-[#1F6B54]",
+    border: "border-[#258568]/35",
+    dot: "bg-[#258568]",
+  },
+  failed: {
+    label: "Failed",
+    text: "text-[#A04444]",
+    border: "border-[#C65D5D]/35",
+    dot: "bg-[#C65D5D]",
+  },
+};
+
+export function StatusPill({ status }: { status: string }) {
+  const style =
+    STATUS_STYLES[status] ?? {
+      label: status,
+      text: "text-[#6C747B]",
+      border: "border-[#C4CAD0]",
+      dot: "bg-[#8D969F]",
+    };
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-[0.04em] ${style.border} ${style.text}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 rounded-full ${style.dot}`}
+      />
+      {style.label}
+    </span>
+  );
+}
