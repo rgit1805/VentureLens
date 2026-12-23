@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
  * ------------------------------------------------------------------ */
 
 export const inputClassName =
-  "w-full rounded-lg border border-[#E2E1DB] bg-white px-3 py-2 text-[13px] text-[#101113] placeholder:text-[#8D969F] transition-colors focus:border-[#101113] focus:outline-none focus:ring-2 focus:ring-[#101113]/10";
+  "w-full rounded-lg border border-[#E5E3DE] bg-white px-3 py-2 text-[13px] text-[#101113] placeholder:text-[#8D969F] transition-colors focus:border-[#101113] focus:outline-none focus:ring-2 focus:ring-[#101113]/10";
 
 export const labelClassName =
   "mb-1.5 block text-[11px] font-semibold tracking-[0.06em] text-[#6C747B]";
@@ -16,7 +16,7 @@ export const primaryButtonClassName =
   "inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#101113] px-4 text-[12px] font-medium text-[#F3F2EE] transition-colors hover:bg-[#24272C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101113] disabled:cursor-not-allowed disabled:opacity-60";
 
 export const secondaryButtonClassName =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#E2E1DB] bg-white px-4 text-[12px] font-medium text-[#24272C] transition-colors hover:bg-[#EAEAE4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24272C] disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#E5E3DE] bg-white px-4 text-[12px] font-medium text-[#24272C] transition-colors hover:bg-[#EAEAE4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24272C] disabled:cursor-not-allowed disabled:opacity-60";
 
 export const dangerButtonClassName =
   "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#C65D5D]/35 bg-white px-4 text-[12px] font-medium text-[#A04444] transition-colors hover:bg-[#C65D5D]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C65D5D] disabled:cursor-not-allowed disabled:opacity-60";
@@ -43,7 +43,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-5 border-b border-[#E2E1DB] pb-7 sm:flex-row sm:items-end sm:justify-between">
+    <header className="flex flex-col gap-5 border-b border-[#E5E3DE] pb-7 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         <p className="type-overline text-[#6C747B]">{overline}</p>
 
@@ -74,7 +74,7 @@ export function Panel({
 }) {
   return (
     <div
-      className={`rounded-xl border border-[#E2E1DB] bg-[#FCFCFB] ${className}`}
+      className={`rounded-xl border border-[#E5E3DE] bg-white shadow-[0_1px_2px_rgba(16,17,19,0.04),0_10px_28px_-16px_rgba(16,17,19,0.16)] ${className}`}
     >
       {children}
     </div>
@@ -91,7 +91,7 @@ export function PanelHeading({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-[#E2E1DB] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 border-b border-[#E5E3DE] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <h2 className="text-[13px] font-semibold text-[#101113]">{title}</h2>
 
@@ -115,7 +115,7 @@ export function EmptyState({
   children?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-[#C4CAD0] bg-[#FCFCFB] px-6 py-14 text-center">
+    <div className="rounded-xl border border-dashed border-[#C4CAD0] bg-[#FFFFFF] px-6 py-14 text-center">
       <p className="text-[13px] font-medium text-[#24272C]">{title}</p>
 
       {description && (

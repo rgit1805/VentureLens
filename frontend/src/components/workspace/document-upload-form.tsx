@@ -38,7 +38,7 @@ export function DocumentUploadForm({ startupId }: { startupId: string }) {
           type="file"
           accept=".pdf,.docx,.txt"
           required
-          className="block w-full text-[12px] text-[#24272C] file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-[#E2E1DB] file:bg-white file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[#24272C] file:transition-colors hover:file:bg-[#EAEAE4]"
+          className="block w-full text-[12px] text-[#24272C] file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-[#E5E3DE] file:bg-white file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[#24272C] file:transition-colors hover:file:bg-[#EAEAE4]"
         />
 
         <p className="mt-1.5 type-caption text-[#6C747B]">

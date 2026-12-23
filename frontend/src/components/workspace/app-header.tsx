@@ -77,7 +77,7 @@ export function AppHeader({
   }
 
   return (
-    <header className="sticky top-0 z-20 flex h-[62px] items-center justify-between border-b border-[#E2E1DB] bg-[#FCFCFB]/95 px-4 backdrop-blur-md sm:px-6 lg:px-9">
+    <header className="sticky top-0 z-20 flex h-[62px] items-center justify-between border-b border-[#E5E3DE] bg-[#FCFCFB]/95 px-4 backdrop-blur-md sm:px-6 lg:px-9">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
@@ -126,7 +126,7 @@ export function AppHeader({
           <ArrowUpRight size={13} className="ml-1 text-[#8D969F]" />
         </div>
 
-        <div className="hidden items-center gap-1 border-l border-[#E2E1DB] pl-3 lg:flex">
+        <div className="hidden items-center gap-1 border-l border-[#E5E3DE] pl-3 lg:flex">
           {sidebarMode !== "hidden" && (
             <button
               type="button"
@@ -164,7 +164,7 @@ export function AppHeader({
           )}
         </div>
 
-        <div className="flex items-center gap-2 border-l border-[#E2E1DB] pl-3 sm:gap-3">
+        <div className="flex items-center gap-2 border-l border-[#E5E3DE] pl-3 sm:gap-3">
           <span className="hidden max-w-[180px] truncate text-[11px] text-[#6C747B] md:inline">
             {displayName}
           </span>

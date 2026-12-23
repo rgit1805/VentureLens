@@ -423,7 +423,7 @@ export function WorkspaceShell({
   const sidebarVisible = sidebarMode !== "hidden";
 
   return (
-    <div className="min-h-screen bg-[#F3F2EE]">
+    <div className="workspace-background min-h-screen">
       {sidebarVisible && (
         <Sidebar
           mode={sidebarMode}

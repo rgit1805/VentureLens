@@ -419,6 +419,88 @@ a {
   color: var(--color-inverse);
 }
 
+/* WORKSPACE BACKGROUND
+   Layered warm "architectural paper": a stable ivory base (#F5F3EE) with a
+   faint platinum-grey ambient glow from the upper-right, a soft ivory
+   illumination from the upper-left, a warm cream undertone across the lower
+   canvas and a broad diagonal tonal wash. Every layer uses very low opacity
+   with wide, heavily overlapping falloffs, so no gradient edge, circle or
+   colour band is perceptible. Slightly cooler at the top-right, gently warmer
+   toward the bottom — enough to stay clearly distinct from #FFFFFF cards.
+   No images, textures, grids, patterns or decorative illustrations. */
+.workspace-background {
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  background-color: #F5F3EE;
+  background-image:
+    radial-gradient(
+      128% 118% at 100% -14%,
+      rgba(176, 188, 200, 0.40) 0%,
+      rgba(194, 201, 208, 0.25) 30%,
+      rgba(212, 213, 211, 0.13) 56%,
+      rgba(228, 227, 222, 0.05) 78%,
+      rgba(245, 243, 238, 0) 100%
+    ),
+    radial-gradient(
+      104% 94% at -10% -20%,
+      rgba(255, 254, 250, 0.60) 0%,
+      rgba(252, 250, 245, 0.30) 42%,
+      rgba(245, 243, 238, 0) 100%
+    ),
+    radial-gradient(
+      128% 110% at 26% 132%,
+      rgba(224, 209, 176, 0.34) 0%,
+      rgba(230, 219, 193, 0.17) 46%,
+      rgba(245, 243, 238, 0) 100%
+    ),
+    linear-gradient(
+      158deg,
+      #F8F6F1 0%,
+      #F5F3EE 42%,
+      #F1EEE6 72%,
+      #EDE9DF 100%
+    );
+}
+
+/* Fine paper grain — a near-invisible SVG turbulence overlay that gives the
+   canvas a tactile, printed-paper quality. Sits at z-index -1 inside the
+   workspace's isolated stacking context, so it never reaches the white cards. */
+.workspace-background::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.028;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* Faint platinum "lens" arc — an optical motif echoing the brand lens mark.
+   Large and mostly off-canvas in the upper-right so it reads as ambient light
+   rather than a shape. Also at z-index -1, behind all content. */
+.workspace-background::after {
+  content: "";
+  position: fixed;
+  top: -34%;
+  right: -24%;
+  width: 920px;
+  height: 920px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    transparent 56%,
+    rgba(196, 202, 208, 0.16) 58%,
+    transparent 60%,
+    transparent 76%,
+    rgba(196, 202, 208, 0.11) 78%,
+    transparent 80%
+  );
+}
+
 /* SIDEBAR */
 .workspace-sidebar-scroll {
   scrollbar-width: none;

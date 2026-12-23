@@ -10,7 +10,7 @@ function SkeletonBlock({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded bg-[#E2E1DB] ${className}`}
+      className={`animate-pulse rounded bg-[#E5E3DE] ${className}`}
     />
   );
 }
@@ -19,8 +19,8 @@ const ROW_WIDTHS = ["w-full", "w-[92%]", "w-[78%]", "w-[86%]"];
 
 function SkeletonPanel({ rows }: { rows: number }) {
   return (
-    <div className="rounded-xl border border-[#E2E1DB] bg-[#FCFCFB]">
-      <div className="border-b border-[#E2E1DB] px-5 py-4">
+    <div className="rounded-xl border border-[#E5E3DE] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(16,17,19,0.04),0_10px_28px_-16px_rgba(16,17,19,0.16)]">
+      <div className="border-b border-[#E5E3DE] px-5 py-4">
         <SkeletonBlock className="h-3.5 w-32" />
       </div>
 
@@ -42,7 +42,7 @@ export default function WorkspaceLoading() {
       <div role="status" aria-busy="true" className="flex flex-col gap-9">
         <span className="sr-only">Loading workspace content</span>
 
-        <header className="flex flex-col gap-5 border-b border-[#E2E1DB] pb-7">
+        <header className="flex flex-col gap-5 border-b border-[#E5E3DE] pb-7">
           <SkeletonBlock className="h-3 w-24" />
           <SkeletonBlock className="h-9 w-[min(420px,70%)]" />
           <SkeletonBlock className="h-4 w-[min(560px,88%)]" />

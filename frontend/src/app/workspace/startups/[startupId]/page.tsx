@@ -30,7 +30,7 @@ export const instant = false;
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 border-b border-[#E2E1DB] px-5 py-3.5 last:border-b-0 sm:flex-row sm:items-baseline sm:gap-6">
+    <div className="flex flex-col gap-1 border-b border-[#E5E3DE] px-5 py-3.5 last:border-b-0 sm:flex-row sm:items-baseline sm:gap-6">
       <dt className="w-[128px] shrink-0 type-overline text-[#6C747B]">
         {label}
       </dt>
@@ -187,7 +187,7 @@ export default async function StartupOverviewPage({
               <DetailRow label="FAILED">{failed}</DetailRow>
             </dl>
 
-            <div className="border-t border-[#E2E1DB] px-5 py-4">
+            <div className="border-t border-[#E5E3DE] px-5 py-4">
               <Link
                 href={`/workspace/startups/${startup.id}/documents`}
                 className={`${secondaryButtonClassName} w-full`}

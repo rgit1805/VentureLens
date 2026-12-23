@@ -89,7 +89,7 @@ export default async function DocumentDetailPage({
             description="Ingestion status reported by the background processor."
           />
 
-          <dl className="divide-y divide-[#E2E1DB]">
+          <dl className="divide-y divide-[#E5E3DE]">
             <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:items-baseline sm:gap-6">
               <dt className="w-[128px] shrink-0 type-overline text-[#6C747B]">
                 STATUS
@@ -132,7 +132,7 @@ export default async function DocumentDetailPage({
           </dl>
 
           {document.processing_error && (
-            <div className="border-t border-[#E2E1DB] px-5 py-4">
+            <div className="border-t border-[#E5E3DE] px-5 py-4">
               <p className="type-overline text-[#6C747B]">PROCESSING ERROR</p>
 
               <p

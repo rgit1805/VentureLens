@@ -52,7 +52,7 @@ export default function WorkspaceError({
     <PageShell>
       <div
         role="alert"
-        className="rounded-xl border border-[#C65D5D]/35 bg-[#FCFCFB] px-6 py-10 sm:px-8"
+        className="rounded-xl border border-[#C65D5D]/35 bg-[#FFFFFF] px-6 py-10 shadow-[0_1px_2px_rgba(16,17,19,0.04),0_10px_28px_-16px_rgba(16,17,19,0.16)] sm:px-8"
       >
         <p className="type-overline text-[#A04444]">RUNTIME ERROR</p>
 
@@ -67,7 +67,7 @@ export default function WorkspaceError({
         </p>
 
         {message && (
-          <p className="mt-4 max-w-[560px] rounded-lg border border-[#E2E1DB] bg-[#EAEAE4] px-4 py-3 font-mono text-[12px] leading-[1.7] text-[#24272C]">
+          <p className="mt-4 max-w-[560px] rounded-lg border border-[#E5E3DE] bg-[#EAEAE4] px-4 py-3 font-mono text-[12px] leading-[1.7] text-[#24272C]">
             {message}
           </p>
         )}

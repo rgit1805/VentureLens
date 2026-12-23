@@ -35,8 +35,8 @@ function AnswerView({ question, answer }: { question: string; answer: Answer }) 
   );
 
   return (
-    <div className="rounded-xl border border-[#E2E1DB] bg-[#FCFCFB]">
-      <div className="flex items-start gap-3 border-b border-[#E2E1DB] px-5 py-4">
+    <div className="rounded-xl border border-[#E5E3DE] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(16,17,19,0.04),0_10px_28px_-16px_rgba(16,17,19,0.16)]">
+      <div className="flex items-start gap-3 border-b border-[#E5E3DE] px-5 py-4">
         <span className="mt-0.5 shrink-0 text-[#6C747B]">
           <Quote size={15} />
         </span>
@@ -91,7 +91,7 @@ function AnswerView({ question, answer }: { question: string; answer: Answer }) 
         )}
 
         {!answer.insufficient_evidence && answer.citations.length > 0 && (
-          <div className="mt-6 border-t border-[#E2E1DB] pt-4">
+          <div className="mt-6 border-t border-[#E5E3DE] pt-4">
             <p className="type-overline text-[#6C747B]">SOURCES</p>
 
             <ul className="mt-3 flex flex-col gap-2">
@@ -131,7 +131,7 @@ export function QuestionPanel({ startupId }: { startupId: string }) {
     <div className="flex flex-col gap-6">
       <form
         action={formAction}
-        className="flex flex-col gap-4 rounded-xl border border-[#E2E1DB] bg-[#FCFCFB] px-5 py-5"
+        className="flex flex-col gap-4 rounded-xl border border-[#E5E3DE] bg-[#FFFFFF] px-5 py-5 shadow-[0_1px_2px_rgba(16,17,19,0.04),0_10px_28px_-16px_rgba(16,17,19,0.16)]"
       >
         <input type="hidden" name="startupId" value={startupId} />
 

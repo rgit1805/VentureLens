@@ -32,7 +32,7 @@ function Metric({
   tone?: "default" | "critical";
 }) {
   return (
-    <div className="rounded-xl border border-[#E2E1DB] bg-[#FCFCFB] px-5 py-4">
+    <div className="rounded-xl border border-[#E5E3DE] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(16,17,19,0.04),0_10px_28px_-16px_rgba(16,17,19,0.16)]">
       <p className="type-overline text-[#6C747B]">{label}</p>
 
       <p
@@ -149,7 +149,7 @@ export default async function WorkspacePage() {
             </EmptyState>
           </div>
         ) : (
-          <ul className="divide-y divide-[#E2E1DB]">
+          <ul className="divide-y divide-[#E5E3DE]">
             {recentStartups.map((startup) => (
               <li key={startup.id}>
                 <Link
@@ -157,7 +157,7 @@ export default async function WorkspacePage() {
                   className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-[#EAEAE4]/60"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E2E1DB] bg-white text-[#6C747B]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5E3DE] bg-white text-[#6C747B]">
                       <BriefcaseBusiness size={15} />
                     </span>
 
@@ -190,7 +190,7 @@ export default async function WorkspacePage() {
           description="Processing status across every document on record."
         />
 
-        <div className="divide-y divide-[#E2E1DB]">
+        <div className="divide-y divide-[#E5E3DE]">
           <PipelineRow label="Completed" value={completed} />
           <PipelineRow label="In processing" value={processing} />
           <PipelineRow label="Failed" value={failed} />

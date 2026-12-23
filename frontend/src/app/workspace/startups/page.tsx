@@ -50,7 +50,7 @@ export default async function StartupsPage() {
               />
             </div>
           ) : (
-            <ul className="divide-y divide-[#E2E1DB]">
+            <ul className="divide-y divide-[#E5E3DE]">
               {startups.map((startup) => (
                 <li key={startup.id}>
                   <Link
@@ -58,7 +58,7 @@ export default async function StartupsPage() {
                     className="flex items-start justify-between gap-4 px-5 py-4 transition-colors hover:bg-[#EAEAE4]/60"
                   >
                     <div className="flex min-w-0 items-start gap-3">
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E2E1DB] bg-white text-[#6C747B]">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5E3DE] bg-white text-[#6C747B]">
                         <BriefcaseBusiness size={15} />
                       </span>
 

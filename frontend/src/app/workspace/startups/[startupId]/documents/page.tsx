@@ -90,7 +90,7 @@ export default async function DocumentsPage({
               />
             </div>
           ) : (
-            <ul className="divide-y divide-[#E2E1DB]">
+            <ul className="divide-y divide-[#E5E3DE]">
               {documents.map((document) => (
                 <li key={document.id}>
                   <Link
@@ -98,7 +98,7 @@ export default async function DocumentsPage({
                     className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[#EAEAE4]/60"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E2E1DB] bg-white text-[#6C747B]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5E3DE] bg-white text-[#6C747B]">
                         <FileText size={15} />
                       </span>
 
