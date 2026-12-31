@@ -10,6 +10,8 @@ import {
   type Startup,
   type StartupDocument,
 } from "@/lib/api";
+import { DeleteDocumentButton } from "@/components/workspace/delete-document-button";
+import { DocumentStatusPoller } from "@/components/workspace/document-status-poller";
 import { formatDate } from "@/lib/format";
 import {
   Panel,
@@ -64,21 +66,33 @@ export default async function DocumentDetailPage({
 }) {
   const routeParams = await params;
   const { startup, document } = await loadContext(routeParams);
+  const isActiveProcessing =
+    document.processing_status === "pending" ||
+    document.processing_status === "processing";
 
   return (
     <PageShell>
+      <DocumentStatusPoller active={isActiveProcessing} />
       <PageHeader
         overline="DOCUMENT"
         title={document.filename}
         description={`${document.file_type.toUpperCase()} · ${startup.name}`}
         actions={
-          <Link
-            href={`/workspace/startups/${startup.id}/documents`}
-            className={secondaryButtonClassName}
-          >
-            <ArrowLeft size={14} />
-            All documents
-          </Link>
+          <div className="flex flex-wrap items-start gap-3">
+            <Link
+              href={`/workspace/startups/${startup.id}/documents`}
+              className={secondaryButtonClassName}
+            >
+              <ArrowLeft size={14} />
+              All documents
+            </Link>
+
+            <DeleteDocumentButton
+              startupId={startup.id}
+              documentId={document.id}
+              filename={document.filename}
+            />
+          </div>
         }
       />
 

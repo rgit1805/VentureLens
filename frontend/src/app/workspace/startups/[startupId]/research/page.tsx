@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
-import { BackendError, getStartup, type Startup } from "@/lib/api";
-import { QuestionPanel } from "@/components/workspace/question-panel";
-import { PageHeader, PageShell, secondaryButtonClassName } from "@/components/workspace/ui";
+import { ResearchWorkspace } from "@/components/workspace/research-workspace";
+import { PageShell } from "@/components/workspace/ui";
+import {
+  BackendError,
+  getConversation,
+  getStartup,
+  listConversations,
+  listDocuments,
+  type ConversationDetailResponse,
+  type Startup,
+} from "@/lib/api";
 
 export const metadata: Metadata = {
-  title: "Research",
+  title: "Research Assistant",
 };
 
-// Verifies the company before rendering, so the route renders per request.
+// Verifies the company and loads live conversations and documents per request.
 export const instant = false;
 
 async function loadStartup(startupId: string): Promise<Startup> {
@@ -31,44 +37,74 @@ async function loadStartup(startupId: string): Promise<Startup> {
   }
 }
 
+async function loadSelectedConversation(
+  startupId: string,
+  conversationId: string | undefined
+): Promise<{
+  detail: ConversationDetailResponse | null;
+  notFound: boolean;
+}> {
+  if (!conversationId) {
+    return { detail: null, notFound: false };
+  }
+
+  try {
+    const detail = await getConversation(startupId, conversationId, {
+      limit: 50,
+      offset: 0,
+      order: "desc",
+    });
+    return { detail, notFound: false };
+  } catch (error) {
+    // Only treat missing/malformed conversation IDs as an inline notice.
+    // Auth redirects (401/403) and system errors (500/network) propagate.
+    if (
+      error instanceof BackendError &&
+      (error.status === 404 || error.status === 422)
+    ) {
+      return { detail: null, notFound: true };
+    }
+
+    throw error;
+  }
+}
+
 export default async function ResearchPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ startupId: string }>;
+  searchParams: Promise<{ conversation?: string | string[] }>;
 }) {
   const { startupId } = await params;
+  const resolvedSearchParams = await searchParams;
+  const rawConversation = resolvedSearchParams.conversation;
+  const selectedConversationId =
+    typeof rawConversation === "string" && rawConversation.trim()
+      ? rawConversation.trim()
+      : undefined;
+
   const startup = await loadStartup(startupId);
+  const [conversationList, documents, selected] = await Promise.all([
+    listConversations(startup.id, { limit: 50, offset: 0 }),
+    listDocuments(startup.id),
+    loadSelectedConversation(startup.id, selectedConversationId),
+  ]);
 
   return (
-    <PageShell>
-      <PageHeader
-        overline="RESEARCH"
-        title={startup.name}
-        description="Ask questions answered only from this company's processed documents. Every claim is cited; when the documents do not support an answer, the result is reported as insufficient evidence."
-        actions={
-          <Link
-            href={`/workspace/startups/${startup.id}`}
-            className={secondaryButtonClassName}
-          >
-            <ArrowLeft size={14} />
-            Company overview
-          </Link>
-        }
+    <PageShell
+      maxWidth="max-w-[1360px]"
+      gap="gap-4"
+      padding="px-4 py-4 sm:px-6 sm:py-5 lg:px-8"
+    >
+      <ResearchWorkspace
+        startup={startup}
+        documents={documents}
+        conversations={conversationList.items}
+        totalConversations={conversationList.total}
+        activeDetail={selected.detail}
+        conversationNotFound={selected.notFound}
       />
-
-      <section className="flex flex-col gap-4">
-        <div>
-          <h2 className="text-[13px] font-semibold text-[#101113]">
-            Ask a question
-          </h2>
-
-          <p className="mt-1 max-w-[620px] type-caption text-[#6C747B]">
-            Answers depend on documents that have finished processing.
-          </p>
-        </div>
-
-        <QuestionPanel startupId={startup.id} />
-      </section>
     </PageShell>
   );
 }
