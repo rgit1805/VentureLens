@@ -21,10 +21,23 @@ export const secondaryButtonClassName =
 export const dangerButtonClassName =
   "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#C65D5D]/35 bg-white px-4 text-[12px] font-medium text-[#A04444] transition-colors hover:bg-[#C65D5D]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C65D5D] disabled:cursor-not-allowed disabled:opacity-60";
 
-export function PageShell({ children }: { children: ReactNode }) {
+/* Layout overrides default to the original values, so every existing page
+ * renders identically. Pages that need a wider, denser frame (e.g. the
+ * two-column Ask Anything workspace) can opt in without touching others. */
+export function PageShell({
+  children,
+  maxWidth = "max-w-[1080px]",
+  gap = "gap-9",
+  padding = "px-4 py-10 sm:px-6 lg:px-10",
+}: {
+  children: ReactNode;
+  maxWidth?: string;
+  gap?: string;
+  padding?: string;
+}) {
   return (
-    <div className="px-4 py-10 sm:px-6 lg:px-10">
-      <div className="mx-auto flex max-w-[1080px] flex-col gap-9">
+    <div className={padding}>
+      <div className={`mx-auto flex ${maxWidth} flex-col ${gap}`}>
         {children}
       </div>
     </div>
@@ -36,23 +49,41 @@ export function PageHeader({
   title,
   description,
   actions,
+  density = "comfortable",
 }: {
   overline: string;
   title: string;
   description?: string;
   actions?: ReactNode;
+  density?: "comfortable" | "compact";
 }) {
+  const compact = density === "compact";
+
   return (
-    <header className="flex flex-col gap-5 border-b border-[#E5E3DE] pb-7 sm:flex-row sm:items-end sm:justify-between">
+    <header
+      className={`flex flex-col ${
+        compact ? "gap-3 pb-5" : "gap-5 pb-7"
+      } border-b border-[#E5E3DE] sm:flex-row sm:items-end sm:justify-between`}
+    >
       <div className="min-w-0">
         <p className="type-overline text-[#6C747B]">{overline}</p>
 
-        <h1 className="mt-3 font-editorial text-[clamp(1.75rem,3.2vw,2.5rem)] leading-tight tracking-[-0.03em] text-[#101113]">
+        <h1
+          className={`${
+            compact
+              ? "mt-2 text-[clamp(1.5rem,2.4vw,2rem)]"
+              : "mt-3 text-[clamp(1.75rem,3.2vw,2.5rem)]"
+          } font-editorial leading-tight tracking-[-0.03em] text-[#101113]`}
+        >
           {title}
         </h1>
 
         {description && (
-          <p className="mt-3 max-w-[620px] type-body-sm text-[#6C747B]">
+          <p
+            className={`${
+              compact ? "mt-2 max-w-[680px]" : "mt-3 max-w-[620px]"
+            } type-body-sm text-[#6C747B]`}
+          >
             {description}
           </p>
         )}

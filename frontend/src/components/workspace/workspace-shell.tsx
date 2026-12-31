@@ -12,6 +12,7 @@ import {
   ChartNoAxesCombined,
   Fingerprint,
   Layers3,
+  MessageCircle,
   UserRound,
   X,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import {
   type SidebarMode,
   type WorkspaceUser,
 } from "./app-header";
+import { WorkspaceBackNav } from "./workspace-back-nav";
 
 const STORAGE_KEY = "venturelens-sidebar-mode";
 const SIDEBAR_EVENT = "venturelens-sidebar-change";
@@ -28,6 +30,7 @@ const SIDEBAR_EVENT = "venturelens-sidebar-change";
 const primaryNavigation = [
   { label: "Overview", href: "/workspace", icon: Layers3 },
   { label: "Startup portfolio", href: "/workspace/startups", icon: BriefcaseBusiness },
+  { label: "Ask Anything", href: "/workspace/assistant", icon: MessageCircle },
   { label: "Profile", href: "/workspace/profile", icon: UserRound },
 ];
 
@@ -455,7 +458,10 @@ export function WorkspaceShell({
           onShowSidebar={showSidebar}
         />
 
-        <main>{children}</main>
+        <main>
+          <WorkspaceBackNav />
+          {children}
+        </main>
       </div>
     </div>
   );

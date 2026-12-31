@@ -24,6 +24,7 @@ export type WorkspaceUser = {
 // Ordered longest-prefix first so nested routes resolve to their own section.
 const SECTIONS: Array<{ prefix: string; label: string }> = [
   { prefix: "/workspace/startups", label: "Startup portfolio" },
+  { prefix: "/workspace/assistant", label: "Ask Anything" },
   { prefix: "/workspace/profile", label: "Profile" },
   { prefix: "/workspace", label: "Overview" },
 ];

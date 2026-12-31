@@ -194,7 +194,7 @@ function Hero() {
           <h1 className="type-display-xl max-w-[700px] font-editorial text-[#F3F2EE]">
             See Beyond
             <br />
-            the <span className="italic text-[#C4CAD0]">Pitch.</span>
+            <span className="italic text-[#C8A96A]">the Pitch.</span>
           </h1>
 
           <p className="type-body-lg mt-8 max-w-[490px] text-[#C4CAD0]">

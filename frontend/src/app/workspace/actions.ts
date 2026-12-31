@@ -3,24 +3,44 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import type { AnswerState, FormState } from "@/lib/action-state";
+import type {
+  AnswerState,
+  ConversationTurnState,
+  FormState,
+} from "@/lib/action-state";
 import {
   BackendError,
   askQuestion,
+  createConversation,
   createStartup,
+  deleteConversation,
+  deleteDocument,
   deleteStartup,
+  getConversation,
+  renameConversation,
+  submitConversationMessage,
   updateStartup,
   uploadDocument,
+  type Conversation,
+  type ConversationDetailResponse,
   type Startup,
   type StartupInput,
 } from "@/lib/api";
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = [".pdf", ".docx", ".txt"];
+const MAX_QUESTION_LENGTH = 2000;
+const MAX_CONVERSATION_TITLE_LENGTH = 255;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function toFormError(error: unknown): FormState {
   if (error instanceof BackendError) {
-    return { status: "error", message: error.message };
+    return {
+      status: "error",
+      message: error.message,
+      httpStatus: error.status,
+    };
   }
 
   return {
@@ -30,7 +50,8 @@ function toFormError(error: unknown): FormState {
 }
 
 function readTrimmed(formData: FormData, key: string): string {
-  return String(formData.get(key) ?? "").trim();
+  const raw = formData.get(key);
+  return typeof raw === "string" ? raw.trim() : "";
 }
 
 function readStartupInput(formData: FormData): {
@@ -174,6 +195,29 @@ export async function uploadDocumentAction(
   };
 }
 
+export async function deleteDocumentAction(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const startupId = readTrimmed(formData, "startupId");
+  const documentId = readTrimmed(formData, "documentId");
+
+  if (!startupId || !documentId) {
+    return { status: "error", message: "Missing document reference." };
+  }
+
+  try {
+    await deleteDocument(startupId, documentId);
+  } catch (error) {
+    return toFormError(error);
+  }
+
+  revalidatePath("/workspace");
+  revalidatePath(`/workspace/startups/${startupId}`);
+  revalidatePath(`/workspace/startups/${startupId}/documents`);
+  redirect(`/workspace/startups/${startupId}/documents`);
+}
+
 export async function askQuestionAction(
   _prev: AnswerState,
   formData: FormData
@@ -201,6 +245,231 @@ export async function askQuestionAction(
     return {
       status: "error",
       message: "Research is temporarily unavailable.",
+    };
+  }
+}
+
+export async function createConversationAction(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const startupId = readTrimmed(formData, "startupId");
+  const rawTitle = formData.get("title");
+  let title: string | undefined;
+
+  if (!startupId) {
+    return { status: "error", message: "Missing startup reference." };
+  }
+
+  if (rawTitle !== null) {
+    if (typeof rawTitle !== "string") {
+      return {
+        status: "error",
+        message: "Conversation title must be text.",
+      };
+    }
+    const trimmedTitle = rawTitle.trim();
+    if (!trimmedTitle) {
+      return {
+        status: "error",
+        message: "A conversation title cannot be empty.",
+      };
+    }
+    if (trimmedTitle.length > MAX_CONVERSATION_TITLE_LENGTH) {
+      return {
+        status: "error",
+        message: "Conversation title must be 255 characters or fewer.",
+      };
+    }
+    title = trimmedTitle;
+  }
+
+  let created: Conversation;
+
+  try {
+    created = await createConversation(startupId, title);
+  } catch (error) {
+    return toFormError(error);
+  }
+
+  revalidatePath(`/workspace/startups/${startupId}`);
+  revalidatePath(`/workspace/startups/${startupId}/research`);
+  redirect(
+    `/workspace/startups/${startupId}/research?conversation=${created.id}`
+  );
+}
+
+export async function renameConversationAction(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const startupId = readTrimmed(formData, "startupId");
+  const conversationId = readTrimmed(formData, "conversationId");
+  const title = readTrimmed(formData, "title");
+
+  if (!startupId || !conversationId) {
+    return { status: "error", message: "Missing conversation reference." };
+  }
+
+  if (!title) {
+    return { status: "error", message: "A conversation title is required." };
+  }
+
+  if (title.length > MAX_CONVERSATION_TITLE_LENGTH) {
+    return {
+      status: "error",
+      message: "Conversation title must be 255 characters or fewer.",
+    };
+  }
+
+  try {
+    await renameConversation(startupId, conversationId, title);
+  } catch (error) {
+    return toFormError(error);
+  }
+
+  revalidatePath(`/workspace/startups/${startupId}/research`);
+  return { status: "success", message: "Conversation renamed." };
+}
+
+export async function deleteConversationAction(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const startupId = readTrimmed(formData, "startupId");
+  const conversationId = readTrimmed(formData, "conversationId");
+
+  if (!startupId || !conversationId) {
+    return { status: "error", message: "Missing conversation reference." };
+  }
+
+  try {
+    await deleteConversation(startupId, conversationId);
+  } catch (error) {
+    return toFormError(error);
+  }
+
+  revalidatePath("/workspace");
+  revalidatePath(`/workspace/startups/${startupId}`);
+  revalidatePath(`/workspace/startups/${startupId}/research`);
+  redirect(`/workspace/startups/${startupId}/research`);
+}
+
+export async function submitConversationMessageAction(
+  _prev: ConversationTurnState,
+  formData: FormData
+): Promise<ConversationTurnState> {
+  const startupId = readTrimmed(formData, "startupId");
+  const conversationId = readTrimmed(formData, "conversationId");
+  const question = readTrimmed(formData, "question");
+  const clientRequestId = readTrimmed(formData, "clientRequestId");
+
+  if (!startupId || !conversationId) {
+    return {
+      status: "error",
+      message: "Missing conversation reference.",
+      clientRequestId,
+      question,
+    };
+  }
+
+  if (!question) {
+    return {
+      status: "error",
+      message: "Enter a question to research.",
+      clientRequestId,
+      question,
+    };
+  }
+
+  if (question.length > MAX_QUESTION_LENGTH) {
+    return {
+      status: "error",
+      message: "Questions must be 2,000 characters or fewer.",
+      clientRequestId,
+      question,
+    };
+  }
+
+  if (!clientRequestId || !UUID_PATTERN.test(clientRequestId)) {
+    return {
+      status: "error",
+      message: "Invalid request identifier. Please try again.",
+      clientRequestId,
+      question,
+    };
+  }
+
+  try {
+    const turn = await submitConversationMessage(
+      startupId,
+      conversationId,
+      question,
+      clientRequestId
+    );
+
+    revalidatePath(`/workspace/startups/${startupId}/research`);
+    return {
+      status: "submitted",
+      clientRequestId,
+      turn,
+    };
+  } catch (error) {
+    if (error instanceof BackendError) {
+      return {
+        status: "error",
+        message: error.message,
+        httpStatus: error.status,
+        clientRequestId,
+        question,
+      };
+    }
+
+    return {
+      status: "error",
+      message: "Research is temporarily unavailable. Please try again.",
+      clientRequestId,
+      question,
+    };
+  }
+}
+
+export async function loadEarlierMessagesAction(
+  startupId: string,
+  conversationId: string,
+  offset: number
+): Promise<
+  | { status: "ok"; detail: ConversationDetailResponse }
+  | { status: "error"; message: string; httpStatus?: number }
+> {
+  const cleanStartupId = startupId.trim();
+  const cleanConversationId = conversationId.trim();
+
+  if (!cleanStartupId || !cleanConversationId) {
+    return { status: "error", message: "Missing conversation reference." };
+  }
+
+  const safeOffset = Number.isInteger(offset) && offset >= 0 ? offset : 0;
+
+  try {
+    const detail = await getConversation(cleanStartupId, cleanConversationId, {
+      limit: 50,
+      offset: safeOffset,
+      order: "desc",
+    });
+    return { status: "ok", detail };
+  } catch (error) {
+    if (error instanceof BackendError) {
+      return {
+        status: "error",
+        message: error.message,
+        httpStatus: error.status,
+      };
+    }
+
+    return {
+      status: "error",
+      message: "Unable to load earlier messages.",
     };
   }
 }
