@@ -4,7 +4,9 @@ import "server-only";
 import { cookies } from "next/headers";
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL;
-const COOKIE_NAME = "venturelens_session";
+
+/** Name of the httpOnly cookie holding the backend session token. */
+export const SESSION_COOKIE_NAME = "venturelens_session";
 
 export type AuthenticatedUser = {
   id: string;
@@ -13,9 +15,19 @@ export type AuthenticatedUser = {
   is_active: boolean;
 };
 
-export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
+/**
+ * Read the backend session token from the request cookies.
+ *
+ * Returns `null` when no session cookie is present. The token is only ever
+ * read on the server; it is never exposed to client components.
+ */
+export async function getSessionToken(): Promise<string | null> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  return cookieStore.get(SESSION_COOKIE_NAME)?.value ?? null;
+}
+
+export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
+  const token = await getSessionToken();
 
   if (!token) {
     return null;

@@ -6,7 +6,12 @@ const BACKEND_API_URL = process.env.BACKEND_API_URL;
 type LoginResponse = {
   access_token: string;
   token_type: string;
+  expires_in: number;
 };
+
+function isValidExpiresIn(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
 
 export async function POST(request: NextRequest) {
   if (!BACKEND_API_URL) {
@@ -44,7 +49,9 @@ export async function POST(request: NextRequest) {
     if (
       typeof loginData.access_token !== "string" ||
       !loginData.access_token ||
-      loginData.token_type.toLowerCase() !== "bearer"
+      typeof loginData.token_type !== "string" ||
+      loginData.token_type.toLowerCase() !== "bearer" ||
+      !isValidExpiresIn(loginData.expires_in)
     ) {
       return NextResponse.json(
         { detail: "Invalid authentication response." },
@@ -61,7 +68,7 @@ export async function POST(request: NextRequest) {
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 60 * 60,
+      maxAge: loginData.expires_in,
     });
 
     return result;

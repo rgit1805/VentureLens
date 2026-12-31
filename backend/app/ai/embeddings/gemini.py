@@ -8,7 +8,11 @@ from app.core.config import settings
 class GeminiEmbeddingProvider(EmbeddingProvider):
     """Gemini-based implementation of the embedding provider."""
 
-    def __init__(self, client=None) -> None:
+    def __init__(
+        self,
+        client=None,
+        timeout_seconds: int | None = None,
+    ) -> None:
         if client is not None:
             self.client = client
             return
@@ -16,8 +20,27 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
         if not settings.gemini_api_key:
             raise ValueError("GEMINI_API_KEY is not configured.")
 
+        resolved_timeout = (
+            settings.embedding_timeout_seconds
+            if timeout_seconds is None
+            else timeout_seconds
+        )
+
+        if (
+            isinstance(resolved_timeout, bool)
+            or not isinstance(resolved_timeout, int)
+            or resolved_timeout <= 0
+        ):
+            raise ValueError(
+                "Embedding timeout must be a positive integer (seconds)."
+            )
+
         self.client = genai.Client(
             api_key=settings.gemini_api_key,
+            http_options=types.HttpOptions(
+                timeout=resolved_timeout * 1000,
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
         )
 
     def embed_text(self, text: str) -> list[float]:

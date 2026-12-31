@@ -2,31 +2,32 @@
 
 > **An AI-powered venture capital due-diligence and investment-analysis platform.**
 
-VentureLens is a decision-support platform intended to help investment analysts review startup information, due-diligence documents, financial data, market context, and risks. The planned product combines structured application data, document-grounded retrieval, deterministic analysis, machine learning, and controlled AI workflows.
+VentureLens is a decision-support platform intended to help investment analysts review startup information, due-diligence documents, financial data, market context, and risks. The product combines structured application data, document-grounded retrieval, deterministic analysis, and controlled AI workflows.
 
 **Human oversight:** VentureLens is decision support. It does not make investment decisions; the analyst remains responsible for reviewing evidence and recording the final decision.
 
 ## Current implementation status
 
-The repository currently contains a working backend foundation and a document-intelligence/RAG service layer. It is **not yet an end-to-end product**.
+The repository contains a working full-stack foundation: a FastAPI backend with a versioned REST API, a PostgreSQL + pgvector database with Alembic migrations, a Celery/Redis document-processing pipeline, and a Next.js frontend with authentication and an analyst workspace.
 
 ### Implemented and tested
 
-- FastAPI application, versioned API router, configuration, logging, and health endpoint.
+- FastAPI application with a versioned `/api/v1` router, configuration, logging, and health endpoint.
 - SQLAlchemy models and Alembic migrations for users, startups, financial records, documents, and document chunks.
 - PostgreSQL with pgvector; document embeddings use 768-dimensional vectors.
+- Authentication: registration, login, and an authenticated `/auth/me` endpoint (JWT, bcrypt password hashing).
+- REST endpoints for startups, documents, and document-grounded questions (RAG).
 - PDF, DOCX, and TXT document-processing pipeline, including text extraction and chunking.
 - Gemini embedding-provider abstraction and embedding service with input, dimension, and finite-value validation.
 - Chunk embedding persistence and startup-scoped vector retrieval.
 - Background document processing with Celery, processing leases/claim tokens, stale-worker protection, and retry handling.
 - RAG retrieval and answer-generation services, structured answer validation, application-owned citation mapping, and abstention when evidence is unavailable.
-- Automated backend tests.
+- Next.js frontend: landing, login, register, and an authenticated workspace (overview, startup portfolio, startup detail, documents, research, profile).
+- Backend test suite (pytest).
 
 ### Not yet implemented as application features
 
-- Registration, login, and authenticated API dependencies.
-- Startup, financial, document, and RAG REST endpoints (the current API router exposes the health route only).
-- Frontend application and dashboard.
+- Financial-analysis, market, and risk REST workflows.
 - Conversation persistence/history.
 - LangGraph agent orchestration and specialized due-diligence agents.
 - ML training/inference and evaluation workflows.
@@ -49,50 +50,177 @@ The planned V1 product includes:
 
 These are product goals, not a claim that all capabilities are currently implemented.
 
-## Current backend architecture
-
-The backend follows a modular-monolith approach:
-
-```text
-Client (future frontend)
-        |
-        | REST / HTTPS (planned application APIs)
-        v
-FastAPI application
-  |-- API layer (health route currently exposed)
-  |-- Core configuration and security utilities
-  |-- SQLAlchemy models / PostgreSQL
-  |-- Document-processing services
-  |-- Embedding and retrieval services
-  |-- RAG generation services
-  '-- Celery tasks / Redis broker
-        |
-        +--> PostgreSQL + pgvector
-        +--> File storage
-        '--> Gemini provider integrations
-```
-
-The service layer can be exercised by tests independently of future API routes. Authorization must be enforced at the application boundary before protected startup data is exposed.
-
 ## Technology
 
-| Area | Current / planned technology |
+| Area | Technology |
 |---|---|
-| Backend | Python, FastAPI |
+| Backend | Python 3.13, FastAPI |
 | Validation | Pydantic |
 | ORM / migrations | SQLAlchemy, Alembic |
-| Database | PostgreSQL 18 |
+| Database | PostgreSQL with pgvector |
 | Vector search | pgvector |
 | Embeddings | Gemini Embedding 2, 768 dimensions |
 | Generation | Gemini API |
 | Background jobs | Celery, Redis |
 | Document parsing | PyMuPDF, python-docx, text processing |
+| Authentication | JWT (PyJWT), bcrypt |
 | Testing | pytest, HTTPX |
-| Frontend (planned) | Next.js, TypeScript, Tailwind CSS |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
 | Agent orchestration (planned) | LangGraph |
 | ML (planned) | scikit-learn, Pandas, NumPy |
 
 Provider integrations are isolated behind interfaces where appropriate so that implementations can be tested and replaced without coupling the application to one vendor.
+
+## Repository structure
+
+```text
+VentureLens/
+├── backend/                 FastAPI application
+│   ├── app/
+│   │   ├── api/v1/          REST routers (auth, health, startups, documents, questions)
+│   │   ├── core/            config, security, logging, celery app
+│   │   ├── db/              SQLAlchemy models, session, base
+│   │   ├── services/        document, embedding, RAG services
+│   │   └── tasks/           Celery tasks
+│   ├── alembic/             migrations
+│   ├── storage/             uploaded documents
+│   ├── tests/               pytest suite
+│   ├── requirements.txt
+│   └── requirements-dev.txt
+├── frontend/                Next.js application
+│   ├── src/app/             App Router (landing, login, register, workspace, api BFF)
+│   ├── src/components/      workspace and UI components
+│   └── package.json
+├── docs/                    requirements, architecture, decisions
+└── alembic.ini              Alembic configuration (run from repo root)
+```
+
+## Getting started
+
+### Prerequisites
+
+- Python 3.13
+- Node.js (with npm)
+- PostgreSQL with the [pgvector](https://github.com/pgvector/pgvector) extension installed
+- Redis (for Celery background document processing)
+
+### 1. Set up the database
+
+Create a PostgreSQL database and enable the `vector` extension:
+
+```sql
+CREATE DATABASE venturelens;
+\c venturelens
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+For running the backend test suite, also create a test database:
+
+```sql
+CREATE DATABASE venturelens_test;
+\c venturelens_test
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+### 2. Configure environment variables
+
+**Backend** — create `backend/.env` (see `backend/.env.example`):
+
+```env
+DATABASE_URL=postgresql+psycopg://username:password@localhost:5432/venturelens
+JWT_SECRET_KEY=replace-with-a-long-random-secret
+EMBEDDING_PROVIDER=gemini
+EMBEDDING_MODEL=gemini-embedding-2
+EMBEDDING_DIMENSION=768
+GEMINI_API_KEY=your_gemini_api_key
+```
+
+`JWT_SECRET_KEY` is required. `GEMINI_API_KEY` is required for document embedding and RAG features.
+
+**Frontend** — create `frontend/.env.local`:
+
+```env
+BACKEND_API_URL=http://127.0.0.1:8000
+```
+
+### 3. Install dependencies
+
+Backend:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+```
+
+Frontend:
+
+```powershell
+cd frontend
+npm install
+```
+
+### 4. Run database migrations
+
+Alembic is configured at the repository root (`alembic.ini`), so run migrations from there:
+
+```powershell
+alembic upgrade head
+```
+
+### 5. Run the application
+
+The application requires the backend, the frontend, and (for document processing) Redis + a Celery worker.
+
+**Backend** (run from the `backend/` directory):
+
+```powershell
+cd backend
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+> **Important:** the backend must be started from the `backend/` directory so that `app.main:app` resolves correctly. Starting it from the repository root produces `Could not import module "main"`.
+
+The API is available at `http://127.0.0.1:8000` and the health check at `http://127.0.0.1:8000/api/v1/health`. Interactive API docs are at `http://127.0.0.1:8000/docs`.
+
+**Frontend** (run from the `frontend/` directory):
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Open `http://localhost:3000` in your browser.
+
+**Redis + Celery worker** (required for document upload/processing):
+
+```powershell
+# Start Redis (e.g. via Docker, WSL, or a local install)
+# Then, from the backend/ directory:
+cd backend
+celery -A app.core.celery_app.celery_app worker --loglevel=info
+```
+
+### 6. Verify
+
+Register an account at `http://localhost:3000/register`, log in, and the workspace will be available at `http://localhost:3000/workspace`.
+
+## Running tests
+
+Backend tests require a `venturelens_test` database with the `vector` extension (see above).
+
+```powershell
+cd backend
+python -m pytest -v
+```
+
+Frontend lint:
+
+```powershell
+cd frontend
+npm run lint
+```
 
 ## Repository documentation
 
@@ -108,30 +236,16 @@ Provider integrations are isolated behind interfaces where appropriate so that i
 1. Requirements and project definition — baseline documented.
 2. System architecture and technical design — baseline documented.
 3. Backend/database foundation — implemented.
-4. Document processing, embeddings, retrieval, and RAG service layer — implemented and tested; REST integration remains.
-5. Authentication and secure application APIs — next integration milestone.
-6. Frontend and analyst workspace.
-7. Financial analysis and deterministic business logic.
+4. Document processing, embeddings, retrieval, and RAG service layer — implemented and tested.
+5. Authentication and secure application APIs — implemented.
+6. Frontend and analyst workspace — implemented (overview, startups, documents, research, profile).
+7. Financial analysis and deterministic business logic — next.
 8. RAG evaluation and conversation workflow.
 9. ML workflows and evaluation.
 10. Agent orchestration, risk/scoring, and investment synthesis.
 11. Reports, auditability, end-to-end testing, and deployment.
 
 The sequence may be adjusted as dependencies are validated. Security and startup-level authorization are prerequisites for exposing protected application workflows.
-
-## Verification snapshot
-
-At commit `44611368edc13d35f437f0efd4e93b2d86a4333b` on branch `feature/embedding-service`:
-
-- Backend test suite: **194 passed, 1 warning**.
-- PostgreSQL migration head: `56979fc826af`.
-- Working tree was clean after the commit.
-
-This is a dated repository snapshot, not a guarantee that tests have been rerun against every later change. Run the test suite from the backend environment to verify the current checkout:
-
-```powershell
-python -m pytest -v
-```
 
 ## Engineering principles
 

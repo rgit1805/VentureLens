@@ -3,6 +3,7 @@ import pytest
 
 from fastapi.testclient import TestClient
 
+from app.db.models.conversation import Conversation
 from app.db.models.document import Document
 from app.db.models.financial_record import FinancialRecord
 from app.db.session import get_db
@@ -298,3 +299,28 @@ def test_delete_startup_with_financial_record_returns_conflict(
     )
 
     assert response.status_code == 409
+
+
+def test_delete_startup_with_conversation_returns_conflict(
+    client,
+    db_session,
+):
+    headers = register_user(client, "owner-conv@example.com")
+    startup = create_startup(client, headers)
+
+    conversation = Conversation(startup_id=startup["id"])
+    db_session.add(conversation)
+    db_session.flush()
+
+    response = client.delete(
+        f"/api/v1/startups/{startup['id']}",
+        headers=headers,
+    )
+
+    assert response.status_code == 409
+
+    detail_response = client.get(
+        f"/api/v1/startups/{startup['id']}",
+        headers=headers,
+    )
+    assert detail_response.status_code == 200

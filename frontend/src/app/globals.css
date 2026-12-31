@@ -3,50 +3,61 @@
 
 /* =========================================================
    VENTURELENS — DESIGN SYSTEM
-   Direction: Institutional Forest
+   Direction: Obsidian · Platinum · Paper
    Typography: Editorial Brand + Analytical Interface
+   Default theme: light (authenticated workspace).
+   The public landing page applies dark surfaces locally.
    ========================================================= */
 
 :root {
   color-scheme: light;
 
-  /* BRAND PALETTE */
-  --color-ivory: #F3F0E7;
-  --color-paper: #FCFBF7;
-  --color-forest: #1C3027;
-  --color-optical: #657C66;
-  --color-charcoal: #191E1B;
-  --color-champagne: #C5AA7A;
-  --color-mist: #D9DCD4;
+  /* BRAND CORE */
+  --color-obsidian: #101113;
+  --color-carbon: #191B1F;
+  --color-graphite: #24272C;
+  --color-platinum: #C4CAD0;
+  --color-silver: #8D969F;
+  --color-paper-warm: #F3F2EE;
+  --color-paper: #FCFCFB;
+  --color-white: #FFFFFF;
 
-  /* SEMANTIC COLOURS */
-  --color-success: #547B59;
-  --color-warning: #C49A50;
-  --color-critical: #B75C52;
-  --color-neutral: #777D77;
+  /* SEMANTIC ACCENTS */
+  --color-accent-blue: #557DA8;
+  --color-accent-emerald: #258568;
+  --color-accent-red: #C65D5D;
+  --color-accent-amber: #C28B3C;
+  --color-accent-teal: #579D91;
+  --color-accent-violet: #8275A9;
+
+  /* SEMANTIC STATUS */
+  --color-success: #258568;
+  --color-warning: #C28B3C;
+  --color-critical: #C65D5D;
+  --color-neutral: #8D969F;
 
   /* TEXT */
-  --color-ink: #252B26;
-  --color-muted: #747A72;
-  --color-subtle: #969B92;
-  --color-inverse: #FCFBF7;
+  --color-ink: #24272C;
+  --color-muted: #6C747B;
+  --color-subtle: #8D969F;
+  --color-inverse: #F3F2EE;
 
   /* BORDERS */
-  --color-border: #E2E1D8;
-  --color-border-strong: #C9CCC2;
-  --color-border-dark: #39483F;
+  --color-border: #E2E1DB;
+  --color-border-strong: #C4CAD0;
+  --color-border-dark: #303338;
 
   /* SURFACES */
-  --background: var(--color-ivory);
+  --background: var(--color-paper-warm);
   --foreground: var(--color-ink);
   --surface-primary: var(--color-paper);
-  --surface-secondary: #EAEAE1;
-  --surface-dark: var(--color-charcoal);
-  --surface-brand: var(--color-forest);
+  --surface-secondary: #EAEAE4;
+  --surface-dark: var(--color-obsidian);
+  --surface-brand: var(--color-carbon);
 
   /* FONT FAMILIES */
-  --font-display: var(--font-instrument-serif), Georgia, serif;
-  --font-interface: var(--font-geist-sans), Arial, sans-serif;
+  --font-display: var(--font-space-grotesk), Arial, sans-serif;
+  --font-interface: var(--font-space-grotesk), Arial, sans-serif;
   --font-data: var(--font-geist-mono), monospace;
 
   /* DISPLAY TYPOGRAPHY */
@@ -102,14 +113,14 @@
   --radius-xl: 24px;
 
   /* SHADOWS */
-  --shadow-paper: 0 2px 12px rgba(25, 30, 27, 0.035);
-  --shadow-elevated: 0 12px 36px rgba(25, 30, 27, 0.08);
-  --shadow-optical: 0 20px 70px rgba(28, 48, 39, 0.14);
+  --shadow-paper: 0 2px 12px rgba(16, 17, 19, 0.04);
+  --shadow-elevated: 0 12px 36px rgba(16, 17, 19, 0.08);
+  --shadow-optical: 0 20px 70px rgba(16, 17, 19, 0.18);
 
   /* OPTICAL IDENTITY */
-  --lens-ring: rgba(101, 124, 102, 0.24);
-  --lens-highlight: rgba(197, 170, 122, 0.55);
-  --lens-glass: rgba(252, 251, 247, 0.22);
+  --lens-ring: rgba(196, 202, 208, 0.24);
+  --lens-highlight: rgba(196, 202, 208, 0.55);
+  --lens-glass: rgba(252, 252, 251, 0.06);
 
   /* MOTION */
   --motion-fast: 160ms;
@@ -118,22 +129,35 @@
   --ease-refined: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* BACKWARD-COMPATIBLE TOKENS */
-  --color-graphite: var(--color-charcoal);
-  --color-graphite-soft: var(--color-forest);
-  --color-forest-dark: #14251D;
-  --color-brass: var(--color-champagne);
+  --color-ivory: var(--color-paper-warm);
+  --color-mist: #E6E5DF;
+  --color-forest: var(--color-graphite);
+  --color-forest-dark: var(--color-obsidian);
+  --color-charcoal: var(--color-carbon);
+  --color-champagne: var(--color-platinum);
+  --color-brass: var(--color-platinum);
+  --color-optical: var(--color-silver);
+  --color-optical-green: var(--color-accent-teal);
+  --color-graphite-soft: var(--color-carbon);
   --color-paper-old: var(--color-paper);
 }
 
 /* TAILWIND THEME */
 @theme inline {
-  --color-ivory: var(--color-ivory);
+  --color-obsidian: var(--color-obsidian);
+  --color-carbon: var(--color-carbon);
+  --color-graphite: var(--color-graphite);
+  --color-platinum: var(--color-platinum);
+  --color-silver: var(--color-silver);
+  --color-paper-warm: var(--color-paper-warm);
   --color-paper: var(--color-paper);
-  --color-forest: var(--color-forest);
-  --color-optical: var(--color-optical);
-  --color-charcoal: var(--color-charcoal);
-  --color-champagne: var(--color-champagne);
-  --color-mist: var(--color-mist);
+
+  --color-accent-blue: var(--color-accent-blue);
+  --color-accent-emerald: var(--color-accent-emerald);
+  --color-accent-red: var(--color-accent-red);
+  --color-accent-amber: var(--color-accent-amber);
+  --color-accent-teal: var(--color-accent-teal);
+  --color-accent-violet: var(--color-accent-violet);
 
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
@@ -145,57 +169,66 @@
   --color-subtle: var(--color-subtle);
   --color-border: var(--color-border);
 
-  --font-sans: var(--font-geist-sans);
+  --color-ivory: var(--color-ivory);
+  --color-mist: var(--color-mist);
+  --color-forest: var(--color-forest);
+  --color-charcoal: var(--color-charcoal);
+  --color-champagne: var(--color-champagne);
+  --color-optical: var(--color-optical);
+
+  --font-sans: var(--font-space-grotesk);
   --font-mono: var(--font-geist-mono);
 }
 
 /* BASE */
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html {
-  min-height: 100%;
-  scroll-behavior: smooth;
-  scroll-padding-top: 80px;
-}
+  html {
+    min-height: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 80px;
+  }
 
-body {
-  min-height: 100vh;
-  margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-interface);
-  font-size: var(--text-body);
-  line-height: var(--leading-interface);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-interface);
+    font-size: var(--text-body);
+    line-height: var(--leading-interface);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 ::selection {
-  background: #D5DED2;
-  color: var(--color-forest);
+  background: var(--color-platinum);
+  color: var(--color-obsidian);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-optical);
+  outline: 2px solid var(--color-accent-blue);
   outline-offset: 3px;
 }
 
@@ -357,7 +390,7 @@ a {
 .optical-crosshair::after {
   position: absolute;
   content: "";
-  background: var(--color-champagne);
+  background: var(--color-platinum);
 }
 
 .optical-crosshair::before {
@@ -386,6 +419,88 @@ a {
 .surface-dark {
   background: var(--surface-dark);
   color: var(--color-inverse);
+}
+
+/* WORKSPACE BACKGROUND
+   Layered warm "architectural paper": a stable ivory base (#F5F3EE) with a
+   faint platinum-grey ambient glow from the upper-right, a soft ivory
+   illumination from the upper-left, a warm cream undertone across the lower
+   canvas and a broad diagonal tonal wash. Every layer uses very low opacity
+   with wide, heavily overlapping falloffs, so no gradient edge, circle or
+   colour band is perceptible. Slightly cooler at the top-right, gently warmer
+   toward the bottom — enough to stay clearly distinct from #FFFFFF cards.
+   No images, textures, grids, patterns or decorative illustrations. */
+.workspace-background {
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  background-color: #F5F3EE;
+  background-image:
+    radial-gradient(
+      128% 118% at 100% -14%,
+      rgba(176, 188, 200, 0.40) 0%,
+      rgba(194, 201, 208, 0.25) 30%,
+      rgba(212, 213, 211, 0.13) 56%,
+      rgba(228, 227, 222, 0.05) 78%,
+      rgba(245, 243, 238, 0) 100%
+    ),
+    radial-gradient(
+      104% 94% at -10% -20%,
+      rgba(255, 254, 250, 0.60) 0%,
+      rgba(252, 250, 245, 0.30) 42%,
+      rgba(245, 243, 238, 0) 100%
+    ),
+    radial-gradient(
+      128% 110% at 26% 132%,
+      rgba(224, 209, 176, 0.34) 0%,
+      rgba(230, 219, 193, 0.17) 46%,
+      rgba(245, 243, 238, 0) 100%
+    ),
+    linear-gradient(
+      158deg,
+      #F8F6F1 0%,
+      #F5F3EE 42%,
+      #F1EEE6 72%,
+      #EDE9DF 100%
+    );
+}
+
+/* Fine paper grain — a near-invisible SVG turbulence overlay that gives the
+   canvas a tactile, printed-paper quality. Sits at z-index -1 inside the
+   workspace's isolated stacking context, so it never reaches the white cards. */
+.workspace-background::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.028;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* Faint platinum "lens" arc — an optical motif echoing the brand lens mark.
+   Large and mostly off-canvas in the upper-right so it reads as ambient light
+   rather than a shape. Also at z-index -1, behind all content. */
+.workspace-background::after {
+  content: "";
+  position: fixed;
+  top: -34%;
+  right: -24%;
+  width: 920px;
+  height: 920px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    transparent 56%,
+    rgba(196, 202, 208, 0.16) 58%,
+    transparent 60%,
+    transparent 76%,
+    rgba(196, 202, 208, 0.11) 78%,
+    transparent 80%
+  );
 }
 
 /* SIDEBAR */

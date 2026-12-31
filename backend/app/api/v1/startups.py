@@ -9,6 +9,7 @@ from app.api.v1.startup_schemas import (
     StartupResponse,
     StartupUpdateRequest,
 )
+from app.db.models.conversation import Conversation
 from app.db.models.document import Document
 from app.db.models.financial_record import FinancialRecord
 from app.db.models.startup import Startup
@@ -146,12 +147,19 @@ def delete_startup(
         is not None
     )
 
-    if has_documents or has_financial_records:
+    has_conversations = (
+        db.query(Conversation.id)
+        .filter(Conversation.startup_id == startup.id)
+        .first()
+        is not None
+    )
+
+    if has_documents or has_financial_records or has_conversations:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
-                "Startup cannot be deleted while documents or "
-                "financial records are associated with it."
+                "Startup cannot be deleted while documents, "
+                "financial records, or conversations are associated with it."
             ),
         )
 

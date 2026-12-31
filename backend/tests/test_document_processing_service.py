@@ -1,4 +1,4 @@
-﻿
+
 from types import SimpleNamespace
 from uuid import uuid4
 from unittest.mock import MagicMock
@@ -171,7 +171,12 @@ def test_marks_document_failed_when_storage_read_fails():
         )
 
     assert context["document"].processing_status == "failed"
-    assert "FileNotFoundError" in context["document"].processing_error
+    assert (
+        context["document"].processing_error
+        == "The stored document file could not be found. Please re-upload the document."
+    )
+    assert "FileNotFoundError" not in context["document"].processing_error
+    assert "Stored file is missing" not in context["document"].processing_error
 
     context["db"].rollback.assert_called_once()
 
@@ -353,3 +358,88 @@ def test_stale_worker_cannot_mark_document_failed(monkeypatch):
     assert context["document"].processing_status == "processing"
     assert context["document"].processing_claim_token is not None
     context["db"].commit.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "raw_error",
+    [
+        RuntimeError("postgres://user:secret@db:5432/venturelens failed"),
+        OSError(r"Permission denied: C:\VentureLens\backend\storage\abc.pdf"),
+    ],
+)
+def test_unexpected_errors_store_generic_message_and_preserve_cause(
+    caplog,
+    raw_error,
+):
+    context = build_processing_service()
+    context["storage"].read_file.side_effect = raw_error
+
+    with caplog.at_level("ERROR", logger="app.services.document_processing_service"):
+        with pytest.raises(DocumentProcessingError) as exc_info:
+            context["service"].process_document(
+                context["db"],
+                context["document_id"],
+            )
+
+    stored_error = context["document"].processing_error
+    assert (
+        stored_error
+        == "Document processing failed unexpectedly. Please retry processing."
+    )
+    assert type(raw_error).__name__ not in stored_error
+    assert "secret" not in stored_error
+    assert "abc.pdf" not in stored_error
+    assert exc_info.value.__cause__ is raw_error
+    assert any(
+        "Document processing failed for document" in record.message
+        for record in caplog.records
+    )
+
+
+def test_transient_api_error_is_sanitized_but_remains_retryable():
+    from google.genai.errors import APIError
+    from app.tasks.document_tasks import is_transient_processing_error
+
+    context = build_processing_service()
+    api_error = APIError(
+        503,
+        {"error": {"message": "internal quota body api_key=sk-secret"}},
+    )
+    context["embedding"].embed_document_chunks.side_effect = api_error
+
+    with pytest.raises(DocumentProcessingError) as exc_info:
+        context["service"].process_document(
+            context["db"],
+            context["document_id"],
+        )
+
+    stored_error = context["document"].processing_error
+    assert (
+        stored_error
+        == "Document processing failed unexpectedly. Please retry processing."
+    )
+    assert "sk-secret" not in stored_error
+    assert "APIError" not in stored_error
+    assert "503" not in stored_error
+    assert exc_info.value.__cause__ is api_error
+    assert is_transient_processing_error(exc_info.value) is True
+
+
+def test_user_safe_extraction_error_message_is_preserved():
+    from app.services.documents.extractors.base import DocumentExtractionError
+
+    context = build_processing_service()
+    context["extraction"].extract.side_effect = DocumentExtractionError(
+        "Password-protected PDFs are not supported."
+    )
+
+    with pytest.raises(DocumentProcessingError):
+        context["service"].process_document(
+            context["db"],
+            context["document_id"],
+        )
+
+    assert (
+        context["document"].processing_error
+        == "Password-protected PDFs are not supported."
+    )

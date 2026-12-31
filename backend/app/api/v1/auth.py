@@ -11,6 +11,7 @@ from app.api.v1.auth_schemas import (
     UserResponse,
     TokenResponse,
 )
+from app.core.config import settings
 from app.core.security import (
     create_access_token,
     hash_password,
@@ -120,6 +121,7 @@ def login_user(
     return TokenResponse(
         access_token=access_token,
         token_type="bearer",
+        expires_in=settings.access_token_expire_minutes * 60,
     )
 
 @router.get(

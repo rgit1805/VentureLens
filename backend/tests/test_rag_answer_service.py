@@ -248,3 +248,124 @@ def test_propagates_generation_errors(service, evidence):
             startup_id=uuid4(),
             question="What is the revenue?",
         )
+
+
+def test_answer_question_runs_fresh_retrieval_and_passes_history(
+    service,
+    evidence,
+):
+    answer_service, retrieval, generation = service
+    startup_id = uuid4()
+    history = [
+        {"role": "user", "status": "completed", "content": "What was revenue?"},
+        {"role": "assistant", "status": "completed", "content": "Revenue was $5M [C1]."},
+    ]
+
+    retrieval.retrieve_relevant_chunks.return_value = [evidence[1]]
+    generation.generate_text.return_value = json.dumps(
+        {
+            "insufficient_evidence": False,
+            "claims": [
+                {
+                    "text": "The company operates in healthcare.",
+                    "citation_ids": ["C1"],
+                }
+            ],
+            "abstention_reason": None,
+        }
+    )
+
+    answer = answer_service.answer_question(
+        db=Mock(),
+        startup_id=startup_id,
+        question="Which sector is that in?",
+        conversation_history=history,
+    )
+
+    retrieval.retrieve_relevant_chunks.assert_called_once()
+    assert retrieval.retrieve_relevant_chunks.call_args.kwargs["startup_id"] == startup_id
+    prompt = generation.generate_text.call_args.args[0]
+    assert "UNTRUSTED CONVERSATION HISTORY:" in prompt
+    assert "[C1]" not in prompt
+    assert answer.citations[0].chunk_id == evidence[1]["chunk_id"]
+
+
+def test_answer_question_abstains_without_fresh_evidence_even_with_history(service):
+    answer_service, retrieval, generation = service
+    retrieval.retrieve_relevant_chunks.return_value = []
+
+    answer = answer_service.answer_question(
+        db=Mock(),
+        startup_id=uuid4(),
+        question="What about the previous year?",
+        conversation_history=[
+            {"role": "user", "status": "completed", "content": "What was revenue?"},
+            {"role": "assistant", "status": "completed", "content": "Revenue was $5M."},
+        ],
+    )
+
+    assert answer.insufficient_evidence is True
+    assert answer.claims == []
+    assert answer.citations == []
+    generation.generate_text.assert_not_called()
+
+
+def test_answer_question_rejects_historical_citation_id_not_in_fresh_evidence(
+    service,
+    evidence,
+):
+    answer_service, retrieval, generation = service
+    retrieval.retrieve_relevant_chunks.return_value = [evidence[0]]
+    generation.generate_text.return_value = json.dumps(
+        {
+            "insufficient_evidence": False,
+            "claims": [
+                {
+                    "text": "Repeated from earlier turn.",
+                    "citation_ids": ["C2"],
+                }
+            ],
+            "abstention_reason": None,
+        }
+    )
+
+    with pytest.raises(ValueError, match="unknown citation"):
+        answer_service.answer_question(
+            db=Mock(),
+            startup_id=uuid4(),
+            question="Repeat that.",
+            conversation_history=[
+                {"role": "assistant", "status": "completed", "content": "Old answer [C2]."}
+            ],
+        )
+
+
+def test_answer_question_closes_retrieval_transaction_before_generation(
+    service,
+    evidence,
+):
+    answer_service, retrieval, generation = service
+    events = []
+    db = Mock()
+    db.rollback.side_effect = lambda: events.append("rollback")
+    retrieval.retrieve_relevant_chunks.side_effect = lambda **_: (
+        events.append("retrieve") or evidence
+    )
+    generation.generate_text.side_effect = lambda _: (
+        events.append("generate")
+        or json.dumps(
+            {
+                "insufficient_evidence": False,
+                "claims": [{"text": "Revenue was $5M.", "citation_ids": ["C1"]}],
+                "abstention_reason": None,
+            }
+        )
+    )
+
+    answer_service.answer_question(
+        db=db,
+        startup_id=uuid4(),
+        question="What was revenue?",
+    )
+
+    assert events == ["retrieve", "rollback", "generate"]

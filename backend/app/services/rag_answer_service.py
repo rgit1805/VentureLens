@@ -1,5 +1,6 @@
 
 import json
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -32,6 +33,7 @@ class RAGAnswerService:
         startup_id: UUID,
         question: str,
         top_k: int = 5,
+        conversation_history: Sequence[dict] | None = None,
     ) -> RAGAnswer:
         """Retrieve evidence, generate an answer, and attach citations."""
 
@@ -42,6 +44,9 @@ class RAGAnswerService:
             question=question,
             top_k=top_k,
         )
+
+        # Close the implicit read transaction before any external generation call.
+        db.rollback()
 
         # Step 2: Abstain if no evidence was retrieved.
         if not evidence:
@@ -58,6 +63,7 @@ class RAGAnswerService:
         prompt = build_rag_prompt(
             question=question,
             evidence=evidence,
+            conversation_history=conversation_history,
         )
 
         # Step 4: Generate a response.

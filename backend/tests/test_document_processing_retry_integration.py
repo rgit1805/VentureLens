@@ -1,4 +1,4 @@
-﻿from uuid import uuid4
+from uuid import uuid4
 
 import pytest
 
@@ -128,7 +128,11 @@ def test_failed_embedding_can_be_retried_without_recreating_chunks(
 
     assert failed_document is not None
     assert failed_document.processing_status == "failed"
-    assert "Simulated temporary embedding outage" in (
+    assert (
+        failed_document.processing_error
+        == "Document processing failed unexpectedly. Please retry processing."
+    )
+    assert "Simulated temporary embedding outage" not in (
         failed_document.processing_error
     )
 

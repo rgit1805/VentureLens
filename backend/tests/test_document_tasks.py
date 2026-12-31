@@ -1,10 +1,21 @@
-﻿from types import SimpleNamespace
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
+import httpx
 import pytest
+from celery.exceptions import Retry
+from google.genai.errors import APIError
 
 import app.tasks.document_tasks as document_tasks
+from app.services.document_processing_lease import DocumentLeaseOwnershipError
+from app.services.document_processing_service import (
+    DocumentAlreadyProcessedError,
+    DocumentAlreadyProcessingError,
+    DocumentNotFoundError,
+    DocumentProcessingError,
+)
+from app.services.documents.extractors.base import DocumentExtractionError
 
 
 def test_rejects_invalid_uuid_before_creating_dependencies():
@@ -179,3 +190,185 @@ def test_build_document_processing_service_wires_dependencies():
     )
 
     assert result is processing_factory.return_value
+
+
+def test_task_acknowledgement_and_retry_configuration():
+    task = document_tasks.process_document
+
+    assert task.acks_late is True
+    assert task.reject_on_worker_lost is True
+    assert task.max_retries == 3
+
+
+@pytest.mark.parametrize("status_code", [429, 500, 502, 503, 504])
+def test_retries_on_transient_gemini_api_errors(status_code):
+    document_id = uuid4()
+    db = MagicMock()
+    provider_error = APIError(status_code, {"error": {"message": "transient"}})
+    wrapped_error = DocumentProcessingError(
+        f"Processing failed for document {document_id}."
+    )
+    wrapped_error.__cause__ = provider_error
+
+    processing_service = MagicMock()
+    processing_service.process_document.side_effect = wrapped_error
+
+    retry_exc = Retry("retrying", exc=wrapped_error)
+
+    with (
+        patch.object(
+            document_tasks,
+            "build_document_processing_service",
+            return_value=processing_service,
+        ),
+        patch.object(document_tasks, "SessionLocal", return_value=db),
+        patch.object(
+            document_tasks.process_document,
+            "retry",
+            side_effect=retry_exc,
+        ) as retry_mock,
+    ):
+        document_tasks.process_document.push_request(retries=0)
+        try:
+            with pytest.raises(Retry):
+                document_tasks.process_document(str(document_id))
+        finally:
+            document_tasks.process_document.pop_request()
+
+    retry_mock.assert_called_once_with(exc=wrapped_error, countdown=5)
+    db.close.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "network_error",
+    [
+        httpx.ConnectError("connection refused"),
+        httpx.ReadTimeout("timed out"),
+        ConnectionError("reset"),
+        TimeoutError("timeout"),
+    ],
+)
+def test_retries_on_transient_network_and_timeout_errors(network_error):
+    wrapped_error = DocumentProcessingError("Processing failed.")
+    wrapped_error.__cause__ = network_error
+
+    assert document_tasks.is_transient_processing_error(wrapped_error) is True
+
+
+def test_exponential_backoff_is_bounded():
+    assert document_tasks.calculate_retry_countdown(0) == 5
+    assert document_tasks.calculate_retry_countdown(1) == 10
+    assert document_tasks.calculate_retry_countdown(2) == 20
+    assert document_tasks.calculate_retry_countdown(10) == 60
+
+
+def test_retry_exhaustion_raises_instead_of_looping():
+    document_id = uuid4()
+    db = MagicMock()
+    provider_error = APIError(503, {"error": {"message": "unavailable"}})
+    wrapped_error = DocumentProcessingError("Processing failed.")
+    wrapped_error.__cause__ = provider_error
+
+    processing_service = MagicMock()
+    processing_service.process_document.side_effect = wrapped_error
+
+    with (
+        patch.object(
+            document_tasks,
+            "build_document_processing_service",
+            return_value=processing_service,
+        ),
+        patch.object(document_tasks, "SessionLocal", return_value=db),
+        patch.object(document_tasks.process_document, "retry") as retry_mock,
+    ):
+        document_tasks.process_document.push_request(retries=3)
+        try:
+            with pytest.raises(DocumentProcessingError):
+                document_tasks.process_document(str(document_id))
+        finally:
+            document_tasks.process_document.pop_request()
+
+    retry_mock.assert_not_called()
+    db.close.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "permanent_error",
+    [
+        DocumentExtractionError("Password-protected PDFs are not supported."),
+        APIError(400, {"error": {"message": "bad request"}}),
+        APIError(401, {"error": {"message": "unauthorized"}}),
+        APIError(403, {"error": {"message": "forbidden"}}),
+        ValueError("GEMINI_API_KEY is not configured."),
+        RuntimeError("Unknown error"),
+    ],
+)
+def test_permanent_and_unclassified_errors_do_not_retry(permanent_error):
+    document_id = uuid4()
+    db = MagicMock()
+    wrapped_error = DocumentProcessingError("Processing failed.")
+    wrapped_error.__cause__ = permanent_error
+
+    processing_service = MagicMock()
+    processing_service.process_document.side_effect = wrapped_error
+
+    with (
+        patch.object(
+            document_tasks,
+            "build_document_processing_service",
+            return_value=processing_service,
+        ),
+        patch.object(document_tasks, "SessionLocal", return_value=db),
+        patch.object(document_tasks.process_document, "retry") as retry_mock,
+    ):
+        with pytest.raises(DocumentProcessingError):
+            document_tasks.process_document(str(document_id))
+
+    retry_mock.assert_not_called()
+    db.close.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("exc_factory", "expected_status"),
+    [
+        (lambda doc_id: DocumentNotFoundError(f"missing {doc_id}"), "deleted"),
+        (
+            lambda doc_id: DocumentAlreadyProcessedError(f"done {doc_id}"),
+            "completed",
+        ),
+        (
+            lambda doc_id: DocumentAlreadyProcessingError(f"busy {doc_id}"),
+            "processing",
+        ),
+        (
+            lambda doc_id: DocumentLeaseOwnershipError(f"lost {doc_id}"),
+            "lease_lost",
+        ),
+    ],
+)
+def test_idempotent_and_deleted_document_exceptions_exit_cleanly(
+    exc_factory,
+    expected_status,
+):
+    document_id = uuid4()
+    db = MagicMock()
+    processing_service = MagicMock()
+    processing_service.process_document.side_effect = exc_factory(document_id)
+
+    with (
+        patch.object(
+            document_tasks,
+            "build_document_processing_service",
+            return_value=processing_service,
+        ),
+        patch.object(document_tasks, "SessionLocal", return_value=db),
+        patch.object(document_tasks.process_document, "retry") as retry_mock,
+    ):
+        result = document_tasks.process_document(str(document_id))
+
+    assert result == {
+        "document_id": str(document_id),
+        "processing_status": expected_status,
+    }
+    retry_mock.assert_not_called()
+    db.close.assert_called_once()

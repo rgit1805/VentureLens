@@ -1,4 +1,5 @@
 
+import logging
 from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID, uuid4
@@ -10,9 +11,11 @@ from app.core.config import settings
 from app.db.models.document import Document
 from app.db.models.document_chunk import DocumentChunk
 from app.services.documents.storage import DocumentStorage
+from app.services.documents.extractors.base import DocumentExtractionError
 from app.services.documents.extractors.service import (
     DocumentExtractionService,
 )
+from app.services.documents.validation import DocumentValidationError
 from app.services.documents.chunking import DocumentChunkingService
 from app.services.document_chunk_persistence_service import (
     DocumentChunkPersistenceService,
@@ -24,6 +27,35 @@ from app.services.document_processing_lease import (
     DocumentLeaseOwnershipError,
     lock_and_validate_document_lease,
 )
+
+
+logger = logging.getLogger(__name__)
+
+GENERIC_PROCESSING_ERROR_MESSAGE = (
+    "Document processing failed unexpectedly. Please retry processing."
+)
+MISSING_STORAGE_FILE_ERROR_MESSAGE = (
+    "The stored document file could not be found. Please re-upload the document."
+)
+
+
+def _to_user_facing_processing_error(exc: Exception) -> str:
+    """Map an exception to a safe, user-facing processing error message."""
+    if isinstance(
+        exc,
+        (
+            DocumentExtractionError,
+            DocumentProcessingError,
+            DocumentValidationError,
+        ),
+    ):
+        message = str(exc).strip()
+        return (message or GENERIC_PROCESSING_ERROR_MESSAGE)[:4000]
+
+    if isinstance(exc, FileNotFoundError):
+        return MISSING_STORAGE_FILE_ERROR_MESSAGE
+
+    return GENERIC_PROCESSING_ERROR_MESSAGE
 
 
 class DocumentNotFoundError(Exception):
@@ -258,10 +290,13 @@ class DocumentProcessingService:
                 db.rollback()
                 raise ownership_error from exc
 
+            logger.exception(
+                "Document processing failed for document %s",
+                document_id,
+            )
+
             failed_document.processing_status = "failed"
-            failed_document.processing_error = (
-                f"{type(exc).__name__}: {exc}"
-            )[:4000]
+            failed_document.processing_error = _to_user_facing_processing_error(exc)
             failed_document.processing_started_at = None
             failed_document.processing_claim_token = None
 
