@@ -1,7 +1,7 @@
 
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -29,7 +29,43 @@ class Settings(BaseSettings):
     embedding_provider: str = "gemini"
     embedding_model: str = "gemini-embedding-2"
     embedding_dimension: int = 768
+    embedding_timeout_seconds: int = Field(
+        default=30,
+        gt=0,
+    )
     generation_model: str = "gemini-2.5-flash"
+    generation_timeout_seconds: int = Field(
+        default=60,
+        gt=0,
+    )
+    conversation_turn_lease_seconds: int = Field(
+        default=120,
+        gt=0,
+    )
+
+    # General Assistant configuration
+    general_assistant_max_output_tokens: int = Field(
+        default=2048,
+        gt=0,
+        le=8192,
+    )
+    general_assistant_turn_lease_seconds: int = Field(
+        default=120,
+        gt=0,
+    )
+    general_assistant_rate_limit_per_minute: int = Field(
+        default=20,
+        gt=0,
+    )
+    general_assistant_daily_quota: int = Field(
+        default=100,
+        gt=0,
+    )
+    general_assistant_max_concurrent_turns: int = Field(
+        default=3,
+        gt=0,
+    )
+    general_assistant_redis_url: str | None = None
 
     # Gemini API configuration
     gemini_api_key: str | None = None
@@ -62,6 +98,38 @@ class Settings(BaseSettings):
     # Celery and Redis configuration
     celery_broker_url: str = "redis://localhost:6379/0"
     celery_result_backend: str = "redis://localhost:6379/1"
+
+    @model_validator(mode="after")
+    def validate_embedding_timeout_against_lease(self):
+        if (
+            self.embedding_timeout_seconds
+            >= self.document_processing_lease_seconds
+        ):
+            raise ValueError(
+                "embedding_timeout_seconds must be smaller than "
+                "document_processing_lease_seconds."
+            )
+
+        minimum_turn_lease = (
+            self.embedding_timeout_seconds
+            + self.generation_timeout_seconds
+            + 30
+        )
+        if self.conversation_turn_lease_seconds < minimum_turn_lease:
+            raise ValueError(
+                "conversation_turn_lease_seconds must be at least "
+                "embedding_timeout_seconds + generation_timeout_seconds + 30 "
+                f"({minimum_turn_lease} seconds)."
+            )
+
+        minimum_general_lease = self.generation_timeout_seconds + 30
+        if self.general_assistant_turn_lease_seconds < minimum_general_lease:
+            raise ValueError(
+                "general_assistant_turn_lease_seconds must be at least "
+                "generation_timeout_seconds + 30 "
+                f"({minimum_general_lease} seconds)."
+            )
+        return self
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,

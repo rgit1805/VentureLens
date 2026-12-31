@@ -165,6 +165,7 @@ def test_login_successfully(client):
     assert data["token_type"] == "bearer"
     assert isinstance(data["access_token"], str)
     assert len(data["access_token"]) > 0
+    assert data["expires_in"] == settings.access_token_expire_minutes * 60
 
     # Verify the actual JWT claims.
     payload = decode_access_token(data["access_token"])
@@ -172,6 +173,7 @@ def test_login_successfully(client):
     assert payload["sub"] == register_response.json()["id"]
     assert "iat" in payload
     assert "exp" in payload
+    assert payload["exp"] - payload["iat"] == data["expires_in"]
 
 @pytest.mark.parametrize(
     ("email", "password"),
